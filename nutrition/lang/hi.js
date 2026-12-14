@@ -123,3 +123,6 @@ Object.assign(window.NL.hi, {"dayDoneT": "अपना दिन पूरा �
 
 /* household measures */
 Object.assign(window.NL.hi, {"pcSpoon": "बड़ा चम्मच", "pcTsp": "छोटा चम्मच", "pcCup": "कप", "pcLoaf": "रोटी", "pcPotato": "मध्यम आलू", "pcSweetP": "मध्यम शकरकंद", "spoonHint": "🥄 बड़ा चम्मच = खाने का सामान्य चम्मच, भरा हुआ पर ढेर नहीं (≈ 15 ग्राम पका चावल)। चम्मच अनुमानित हैं — असली हिसाब ग्राम का है।"});
+
+/* fixed plans: options, water, calories */
+Object.assign(window.NL.hi, {"pickOne": "आज इनमें से सिर्फ़ एक विकल्प चुनें।", "waterTgt": "रोज़ का पानी का लक्ष्य", "waterNow": "अब तक {w} लीटर · {c} में से {n} — बोतल खत्म होने पर उस पर टैप करें", "kcalDay": "रोज़ की कैलोरी"});

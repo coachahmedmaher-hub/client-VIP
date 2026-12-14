@@ -123,3 +123,6 @@ Object.assign(window.NL.ml, {"dayDoneT": "നിങ്ങളുടെ ദിവ�
 
 /* household measures */
 Object.assign(window.NL.ml, {"pcSpoon": "ടേബിൾസ്പൂൺ", "pcTsp": "ടീസ്പൂൺ", "pcCup": "കപ്പ്", "pcLoaf": "റൊട്ടി", "pcPotato": "ഇടത്തരം ഉരുളക്കിഴങ്ങ്", "pcSweetP": "ഇടത്തരം മധുരക്കിഴങ്ങ്", "spoonHint": "🥄 ടേബിൾസ്പൂൺ = സാധാരണ ഊൺ സ്പൂൺ, നിറച്ചത് പക്ഷേ കൂമ്പാരമല്ല (≈ 15 ഗ്രാം ചോറ്). സ്പൂണുകൾ ഏകദേശമാണ് — ഗ്രാമാണ് യഥാർത്ഥ അളവ്."});
+
+/* fixed plans: options, water, calories */
+Object.assign(window.NL.ml, {"pickOne": "ഇന്ന് ഇവയിൽ ഒരു ഓപ്ഷൻ മാത്രം തിരഞ്ഞെടുക്കുക.", "waterTgt": "ദിവസേനയുള്ള വെള്ളത്തിന്റെ ലക്ഷ്യം", "waterNow": "ഇതുവരെ {w} ലിറ്റർ · {c}-ൽ {n} — ഒരു കുപ്പി തീരുമ്പോൾ അതിൽ ടാപ്പ് ചെയ്യുക", "kcalDay": "ദിവസേനയുള്ള കലോറി"});

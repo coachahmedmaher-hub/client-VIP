@@ -123,3 +123,6 @@ Object.assign(window.NL.ru, {"dayDoneT": "Завершите день", "dayDone
 
 /* household measures */
 Object.assign(window.NL.ru, {"pcSpoon": "ст. л.", "pcTsp": "ч. л.", "pcCup": "стакан", "pcLoaf": "лепёшка", "pcPotato": "средняя картофелина", "pcSweetP": "средний батат", "spoonHint": "🥄 Столовая ложка — обычная ложка, полная, но без горки (≈ 15 г варёного риса). Ложки приблизительны — главное граммы."});
+
+/* fixed plans: options, water, calories */
+Object.assign(window.NL.ru, {"pickOne": "Выберите сегодня только один из этих вариантов.", "waterTgt": "Норма воды в день", "waterNow": "Выпито {w} л · {n} из {c} — нажмите на бутылку, когда допьёте её", "kcalDay": "Калорий в день"});

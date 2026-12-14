@@ -51,3 +51,6 @@ Object.assign(window.NL.ar, {"dayDoneT": "قفّل يومك", "dayDone": "✅ ت
 
 /* household measures */
 Object.assign(window.NL.ar, {"pcSpoon": "معلقة أكل", "pcTsp": "معلقة صغيرة", "pcCup": "كوب", "pcLoaf": "رغيف", "pcPotato": "بطاطساية متوسطة", "pcSweetP": "بطاطاية متوسطة", "spoonHint": "🥄 معلقة الأكل = معلقة عادية مليانة ومش مكوّمة (≈ 15 جم رز مطبوخ). المعالق تقريبية — الجرامات هي الأساس."});
+
+/* fixed plans: options, water, calories */
+Object.assign(window.NL.ar, {"pickOne": "اختار اختيار واحد بس من دول النهارده.", "waterTgt": "هدف المية اليومي", "waterNow": "شربت {w} لتر · {n} من {c} — دوس على الزجاجة لما تخلصها", "kcalDay": "السعرات اليومية"});

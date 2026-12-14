@@ -123,3 +123,6 @@ Object.assign(window.NL.fil, {"dayDoneT": "Tapusin ang araw mo", "dayDone": "✅
 
 /* household measures */
 Object.assign(window.NL.fil, {"pcSpoon": "kutsara", "pcTsp": "kutsarita", "pcCup": "tasa", "pcLoaf": "piraso ng tinapay", "pcPotato": "katamtamang patatas", "pcSweetP": "katamtamang kamote", "spoonHint": "🥄 Kutsara = karaniwang kutsarang pangkain, puno pero hindi bunton (≈ 15 g lutong kanin). Tantiya lang ang kutsara — ang gramo ang batayan."});
+
+/* fixed plans: options, water, calories */
+Object.assign(window.NL.fil, {"pickOne": "Pumili lang ng isa sa mga opsyong ito ngayong araw.", "waterTgt": "Target na tubig bawat araw", "waterNow": "{w} L na · {n} sa {c} — i-tap ang bote kapag naubos mo na", "kcalDay": "Calories bawat araw"});

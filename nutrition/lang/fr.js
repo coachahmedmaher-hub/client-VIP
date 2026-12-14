@@ -123,3 +123,6 @@ Object.assign(window.NL.fr, {"dayDoneT": "Terminez votre journée", "dayDone": "
 
 /* household measures */
 Object.assign(window.NL.fr, {"pcSpoon": "c. à soupe", "pcTsp": "c. à café", "pcCup": "tasse", "pcLoaf": "galette/pain", "pcPotato": "pomme de terre moyenne", "pcSweetP": "patate douce moyenne", "spoonHint": "🥄 Cuillère à soupe = cuillère normale, pleine mais pas bombée (≈ 15 g de riz cuit). Les cuillères sont approximatives — ce sont les grammes qui comptent."});
+
+/* fixed plans: options, water, calories */
+Object.assign(window.NL.fr, {"pickOne": "Choisissez une seule de ces options aujourd'hui.", "waterTgt": "Objectif d'eau quotidien", "waterNow": "{w} L bus · {n} sur {c} — touchez une bouteille quand vous la terminez", "kcalDay": "Calories par jour"});

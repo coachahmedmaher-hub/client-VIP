@@ -123,3 +123,6 @@ Object.assign(window.NL.en, {"dayDoneT": "Finish your day", "dayDone": "✅ Fini
 
 /* household measures */
 Object.assign(window.NL.en, {"pcSpoon": "tbsp", "pcTsp": "tsp", "pcCup": "cup", "pcLoaf": "loaf", "pcPotato": "medium potato", "pcSweetP": "medium sweet potato", "spoonHint": "🥄 Tablespoon = a normal eating spoon, full but not heaped (≈ 15 g cooked rice). Spoons are approximate — the grams are what count."});
+
+/* fixed plans: options, water, calories */
+Object.assign(window.NL.en, {"pickOne": "Pick just one of these options today.", "waterTgt": "Daily water target", "waterNow": "{w} L so far · {n} of {c} — tap a bottle when you finish it", "kcalDay": "Daily calories"});

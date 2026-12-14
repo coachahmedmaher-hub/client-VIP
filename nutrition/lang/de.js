@@ -123,3 +123,6 @@ Object.assign(window.NL.de, {"dayDoneT": "Tag abschließen", "dayDone": "✅ Heu
 
 /* household measures */
 Object.assign(window.NL.de, {"pcSpoon": "EL", "pcTsp": "TL", "pcCup": "Tasse", "pcLoaf": "Fladen", "pcPotato": "mittlere Kartoffel", "pcSweetP": "mittlere Süßkartoffel", "spoonHint": "🥄 EL = normaler Esslöffel, voll aber nicht gehäuft (≈ 15 g gekochter Reis). Löffel sind ungefähr — maßgeblich sind die Gramm."});
+
+/* fixed plans: options, water, calories */
+Object.assign(window.NL.de, {"pickOne": "Wähle heute nur eine dieser Optionen.", "waterTgt": "Tägliches Wasserziel", "waterNow": "{w} L getrunken · {n} von {c} — tippe auf eine Flasche, wenn du sie leer hast", "kcalDay": "Kalorien pro Tag"});

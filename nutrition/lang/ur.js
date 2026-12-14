@@ -123,3 +123,6 @@ Object.assign(window.NL.ur, {"dayDoneT": "اپنا دن مکمل کریں", "day
 
 /* household measures */
 Object.assign(window.NL.ur, {"pcSpoon": "کھانے کا چمچ", "pcTsp": "چھوٹا چمچ", "pcCup": "کپ", "pcLoaf": "روٹی", "pcPotato": "درمیانہ آلو", "pcSweetP": "درمیانی شکرقندی", "spoonHint": "🥄 کھانے کا چمچ = عام چمچ، بھرا ہوا مگر ڈھیر نہیں (≈ 15 گرام پکے چاول)۔ چمچ تقریبی ہیں — اصل حساب گرام کا ہے۔"});
+
+/* fixed plans: options, water, calories */
+Object.assign(window.NL.ur, {"pickOne": "آج ان میں سے صرف ایک آپشن چنیں۔", "waterTgt": "روزانہ پانی کا ہدف", "waterNow": "اب تک {w} لیٹر · {c} میں سے {n} — بوتل ختم ہو تو اس پر ٹیپ کریں", "kcalDay": "روزانہ کیلوریز"});

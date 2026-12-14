@@ -49,17 +49,17 @@ function defBasis(f){
   if(g==="دهون") return "f";
   return "k";
 }
-var PIECES={FD0042:[50,"pcEgg"],FD0045:[10,"pcQegg"],FD0133:[28,"pcSlice"],FD0134:[28,"pcSlice"],FD0141:[9,"pcPiece"],FD0192:[8,"pcDate"],FD0191:[12,"pcRdate"],FD0161:[118,"pcBanana"],FD0162:[180,"pcApple"],FD0164:[150,"pcOrange"],FD0165:[75,"pcMand"],FD0176:[70,"pcKiwi"]};
+var PIECES={FD0042:[50,"pcEgg"],FD0045:[10,"pcQegg"],FD0133:[28,"pcSlice"],FD0134:[28,"pcSlice"],FD0141:[9,"pcPiece"],FD0192:[8,"pcDate"],FD0191:[12,"pcRdate"],FD0161:[118,"pcBanana"],FD0162:[180,"pcApple"],FD0164:[150,"pcOrange"],FD0165:[75,"pcMand"],FD0176:[70,"pcKiwi"],FD0226:[1.2,"pcPiece"]};
 /* household measures for carbs: grams per spoon / piece (approximate, the grams stay the reference) */
 var MEAS={FD0116:[8,"pcSpoon"],FD0117:[8,"pcSpoon"],FD0118:[28,"pcCup"],FD0119:[14,"pcCup"],FD0120:[12,"pcSpoon"],FD0121:[12,"pcSpoon"],FD0123:[12,"pcSpoon"],FD0124:[12,"pcSpoon"],
   FD0125:[8,"pcSpoon"],FD0126:[8,"pcSpoon"],FD0127:[8,"pcSpoon"],FD0128:[10,"pcSpoon"],FD0129:[8,"pcSpoon"],
   FD0130:[90,"pcLoaf"],FD0131:[60,"pcLoaf"],FD0132:[60,"pcLoaf"],FD0135:[35,"pcSlice"],FD0136:[40,"pcSlice"],FD0137:[100,"pcPiece"],FD0138:[45,"pcLoaf"],FD0139:[26,"pcLoaf"],FD0140:[32,"pcSlice"],
   FD0142:[150,"pcPotato"],FD0143:[170,"pcPotato"],FD0144:[130,"pcSweetP"],FD0145:[115,"pcSweetP"],
-  FD0154:[4,"pcTsp"],FD0155:[4,"pcTsp"],FD0156:[21,"pcSpoon"],FD0157:[20,"pcSpoon"],FD0158:[20,"pcSpoon"],FD0159:[20,"pcSpoon"],FD0160:[20,"pcSpoon"]};
+  FD0218:[5,"pcTsp"],FD0219:[5,"pcTsp"],FD0223:[5,"pcTsp"],FD0154:[4,"pcTsp"],FD0155:[4,"pcTsp"],FD0156:[21,"pcSpoon"],FD0157:[20,"pcSpoon"],FD0158:[20,"pcSpoon"],FD0159:[20,"pcSpoon"],FD0160:[20,"pcSpoon"]};
 var SPOON_SG={"أرز وحبوب مطهية":15,"مكرونة ونودلز":15,"بقوليات مطهية":15};
-function measure(id){ if(PIECES[id]) return PIECES[id]; if(MEAS[id]) return MEAS[id]; var f=F[id]; if(f&&SPOON_SG[f.sg]) return [SPOON_SG[f.sg],"pcSpoon"]; return null; }
+function measure(id){ if(PIECES[id]) return PIECES[id]; if(MEAS[id]) return MEAS[id]; var f=F[id]; if(f&&f.pc) return f.pc; if(f&&SPOON_SG[f.sg]) return [SPOON_SG[f.sg],"pcSpoon"]; return null; }
 function pieceTxt(id,g,shop){var p=measure(id); if(!p) return ""; if(shop&&/^pc(Spoon|Tsp|Cup)$/.test(p[1])) return "";
-  var x=g/p[0], n=(p[1]==="pcSpoon"&&x>=5)?Math.round(x):Math.round(x*2)/2; if(n<=0) return ""; return "≈ "+n+" "+T(p[1]);}
+  var x=g/p[0], n=((p[1]==="pcSpoon"&&x>=5)||(p[1]==="pcPiece"&&x>=3))?Math.round(x):Math.round(x*2)/2; if(n<=0) return ""; return "≈ "+n+" "+T(p[1]);}
 function dietOk(d,food){
   d=d||"all"; if(d==="all") return true;
   if(d==="vegan") return food.d==="vegan";
@@ -152,6 +152,7 @@ function effItem(mi,ii,item){
     var v=bucket(S.manual)[k]||{k:item.k||0,p:item.p||0,c:item.c||0,f:item.f||0};
     return {kind:"manual",m:{k:num(v.k),p:num(v.p),c:num(v.c),f:num(v.f)},v:v};
   }
+  if(item.type==="free") return {kind:"free",m:{k:num(item.k),p:num(item.p),c:num(item.c),f:num(item.f)}};
   if(item.type==="label"){
     var on=!!bucket(S.opt)[k], L=S.labels[item.key]||presetLabel(item);
     if(!on) return {kind:"label",on:false,m:{k:0,p:0,c:0,f:0}};
@@ -218,6 +219,8 @@ function renderApp(){
     $$("button",dt).forEach(function(b){b.onclick=function(){S.dayType=b.dataset.d; save(); renderApp();};});
   } else dt.classList.add("hidden");
   if(S.tab==="body"&&!c.body) S.tab="plan";
+  var hideT={calc:!!c.simple,supp:!!c.simple&&!(c.supplements||[]).length};
+  ["calc","supp"].forEach(function(k){ $('#tabs [data-t="'+k+'"]').classList.toggle("hidden",hideT[k]); if(hideT[k]&&S.tab===k) S.tab="plan"; });
   renderPlan(); renderTotals(); renderSupp(); renderBody(); renderShop(); renderCalc(); renderMore();
   showTab(S.tab);
 }
@@ -229,6 +232,27 @@ function planTotals(onlyEaten){
   });
   return t;
 }
+function bottleSvg(on){
+  return '<svg viewBox="0 0 40 72" aria-hidden="true"><rect x="14" y="2" width="12" height="7" rx="2" class="cap"/><path d="M15 9h10v6c0 2 6 5 6 11v38a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5V26c0-6 6-9 6-11z" class="glass"/>'+
+    (on?'<path d="M10 34c5-3 10 3 20 0v30a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" class="wat"/>':'')+'<path d="M12 40h4M12 48h4M12 56h4" class="tick"/></svg>';
+}
+function waterHtml(log){
+  var W=S.client.water, sl=W.slots||[], n=sl.length||W.n||5, w=Math.min(log.water||0,n), ml=W.ml||500;
+  var h='<div class="card wcard"><div class="meal-head"><h3>💧 '+T("waterTgt")+'</h3><span class="wl">'+esc(W.l)+' '+T("uL")+'</span></div>'+
+    '<div class="bottles">';
+  for(var i=0;i<n;i++) h+='<button type="button" class="btl'+(i<w?' on':'')+'" data-btl="'+i+'" aria-label="'+ml+' '+T("uMl")+'">'+bottleSvg(i<w)+'<small>'+ml+' '+T("uMl")+'</small></button>';
+  h+='</div><div class="muted" style="text-align:center;margin:4px 0 2px">'+T("waterNow",{w:r1(w*ml/1000),n:w,c:n})+'</div>';
+  if(sl.length) h+='<div class="wsched">'+sl.map(function(s,i){return '<div class="'+(i<w?'on':'')+'"><span>'+(i<w?'✅ ':'')+esc(s)+'</span><b>'+ml+' '+T("uMl")+'</b></div>';}).join("")+'</div>';
+  return h+'</div>';
+}
+function donutHtml(TG){
+  var P=TG.p*4, C=TG.c*4, Fk=TG.f*9, tot=P+C+Fk||1, R=40, L=2*Math.PI*R, off=0, segs="";
+  [[P,"dp"],[C,"dc"],[Fk,"df"]].forEach(function(x){var len=x[0]/tot*L; segs+='<circle r="'+R+'" cx="50" cy="50" class="'+x[1]+'" stroke-dasharray="'+Math.max(len-1.5,0)+' '+(L-len+1.5)+'" stroke-dashoffset="'+(-off)+'"/>'; off+=len;});
+  var row=function(cls,lbl,g,k){return '<div class="drow"><i class="'+cls+'"></i><span><b>'+lbl+'</b><small>'+r0(k)+' '+T("kcal")+'</small></span><em>'+g+' '+T("uG")+'</em><s>'+Math.round(k/tot*100)+'%</s></div>';};
+  return '<div class="donut"><div class="dtop"><svg viewBox="0 0 100 100"><g transform="rotate(-90 50 50)">'+segs+'</g><text x="50" y="50" class="dn">'+r0(TG.k)+'</text><text x="50" y="63" class="du">'+esc(T("kcal"))+'</text></svg>'+
+    '<div class="dtx"><small>'+T("kcalDay")+'</small><b>'+r0(TG.k)+' '+T("kcal")+'</b>'+(S.client.goal?'<span>'+esc(S.client.goal)+'</span>':'')+'</div></div>'+
+    row("dp",T("mPro"),TG.p,P)+row("dc",T("mCarb"),TG.c,C)+row("df",T("mFat"),TG.f,Fk)+'</div>';
+}
 function renderTotals(){
   var t=planTotals(false), e=planTotals(true), TG=dayPlan().targets||S.client.targets;
   function card(cls,key,label){
@@ -238,7 +262,8 @@ function renderTotals(){
     }
     return '<div class="metric '+cls+'"><span class="num">'+r0(t[key])+'</span><small>'+label+'</small></div>';
   }
-  $("#totals").innerHTML=card("kcal","k",T("kcal"))+card("pro","p",T("mPro"))+card("","c",T("mCarb"))+card("","f",T("mFat"));
+  $("#totals").classList.toggle("simple",SIMPLE()&&!!TG);
+  $("#totals").innerHTML=(SIMPLE()&&TG)?donutHtml(TG):card("kcal","k",T("kcal"))+card("pro","p",T("mPro"))+card("","c",T("mCarb"))+card("","f",T("mFat"));
   var line="";
   if(TG){
     var tn=dayPlan().targets_note||S.client.targets_note; line=(tn?esc(tn)+"<br>":"");
@@ -258,6 +283,7 @@ function metaHtml(e){
 function itemRow(mi,ii,it){
   var k=mi+"-"+ii, e=effItem(mi,ii,it);
   if(!e) return '<div class="row"><div class="info muted">'+T("missing",{id:esc(it.id)})+'</div></div>';
+  if(e.kind==="free") return '<div class="row"><div class="qty"><b class="fq">'+esc(it.q||"✓")+'</b></div><div class="info"><div class="nm">'+esc(it.name)+'</div>'+(it.note?'<div class="note">'+esc(it.note)+'</div>':'')+'</div></div>';
   if(e.kind==="manual"){
     return '<div class="row"><div class="info"><div class="nm">✍️ '+esc(it.name)+'</div>'+(it.note?'<div class="note">'+esc(it.note)+'</div>':'')+
       '<div class="mgrid">'+[["k",T("lK")],["p",T("lP")],["c",T("lC")],["f",T("lF")]].map(function(x){return '<div><label>'+x[1]+'</label><input type="number" min="0" step="1" inputmode="decimal" data-man="'+k+'" data-mk="'+x[0]+'" value="'+(num(e.v[x[0]])||"")+'" placeholder="0"></div>';}).join("")+'</div></div></div>';
@@ -284,13 +310,14 @@ function itemRow(mi,ii,it){
              : '<div class="qty"><b>'+e.g+'</b><small>'+unit(e.f)+'</small>'+(pc?'<small>'+pc+'</small>':'')+'</div>';
   return '<div class="row">'+qty+
     '<div class="info"><div class="nm">'+esc(FN(e.f))+(it.taste?' <span class="badge">'+T("taste")+'</span>':'')+'</div>'+
-      '<div class="meta" data-meta="'+k+'">'+metaHtml(e)+'</div>'+
+      (SIMPLE()?'':'<div class="meta" data-meta="'+k+'">'+metaHtml(e)+'</div>')+
       (e.swapped?'<div class="swapped-tag">'+T("swappedFor",{g:e.srcG,u:unit(e.src),n:esc(FN(e.src))})+'<a data-reset="'+k+'">'+T("restore")+'</a></div>':'')+
       (it.note&&!e.swapped?'<div class="note">'+esc(it.note)+'</div>':'')+
     '</div>'+
-    '<button class="swapbtn" type="button" data-swap="'+k+'">'+T("swapB")+'</button>'+
+    (SIMPLE()?'':'<button class="swapbtn" type="button" data-swap="'+k+'">'+T("swapB")+'</button>')+
   '</div>';
 }
+function SIMPLE(){ return !!(S.client&&S.client.simple); }
 function rerenderAll(){ renderPlan(); renderTotals(); renderShop(); }
 /* ---------- finished days + automatic weekly report ---------- */
 function snapDay(){   // what the client actually did today, saved when they tap "finish today"
@@ -301,7 +328,7 @@ function snapDay(){   // what the client actually did today, saved when they tap
     if(on){eat.k+=t.k;eat.p+=t.p;eat.c+=t.c;eat.f+=t.f;}
     meals.push({mi:mi,n:m.name,e:on?1:0});
   });
-  return {d:today(),dk:S.dayType,eat:{k:r0(eat.k),p:r0(eat.p),c:r0(eat.c),f:r0(eat.f)},tg:TG?{k:TG.k,p:TG.p,c:TG.c,f:TG.f}:null,meals:meals,sw:sw,w:S.client.water_cups?(log.water||0):null};
+  return {d:today(),dk:S.dayType,eat:{k:r0(eat.k),p:r0(eat.p),c:r0(eat.c),f:r0(eat.f)},tg:TG?{k:TG.k,p:TG.p,c:TG.c,f:TG.f}:null,meals:meals,sw:sw,w:S.client.water?r1((log.water||0)*(S.client.water.ml||500)/250):(S.client.water_cups?(log.water||0):null)};
 }
 function pendingDays(){ var used={}; S.reports.forEach(function(r){r.days.forEach(function(x){used[x.d]=1;});}); return Object.keys(S.closed).sort().filter(function(d){return !used[d];}); }
 function closeDay(){
@@ -390,10 +417,12 @@ function renderPlan(){
     var done=!!log.meals[S.dayType+":"+mi];
     h+='<div class="card'+(done?' done':'')+'"><div class="meal-head"><div class="t"><h3>'+esc(m.name)+'</h3>'+(m.time?'<span class="meal-time">🕒 '+esc(m.time)+'</span>':'')+'<span class="meal-kcal" data-mealk="'+mi+'"></span></div>'+
        '<button type="button" class="eat'+(done?' on':'')+'" data-eat="'+mi+'">'+(done?T("eatOn"):T("eatOff"))+'</button></div>'+
-       (m.variants?'<div class="variants">'+m.variants.map(function(v,vi){return '<button type="button" class="pill'+(vi===m.vi?' on':'')+'" data-var="'+mi+':'+vi+'">'+esc(v.label)+'</button>';}).join("")+'</div>':'')+
+       (m.variants?'<div class="variants">'+m.variants.map(function(v,vi){return '<button type="button" class="pill'+(vi===m.vi?' on':'')+'" data-var="'+mi+':'+vi+'">'+esc(v.label)+'</button>';}).join("")+'</div>'+(SIMPLE()?'<div class="muted pick1">'+T("pickOne")+'</div>':''):'')+
        m.items.map(function(it,ii){return itemRow(mi,ii,it);}).join("")+
        (m.note?'<div class="note" style="margin-top:6px">💡 '+esc(m.note)+'</div>':'')+'</div>';
   });
+  if(S.client.water) h+=waterHtml(log);
+  if(SIMPLE()&&S.client.tips&&S.client.tips.length) h+='<div class="card"><h2>'+T("tipsT")+'</h2><ul class="tips">'+S.client.tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join("")+'</ul></div>';
   if(S.client.water_cups){
     var cups=S.client.water_cups, w=log.water||0, cupsH="";
     for(var i=0;i<cups;i++) cupsH+='<button type="button" class="cup'+(i<w?' on':'')+'" data-cup="'+i+'" aria-label="'+T("cup",{n:i+1})+'"></button>';
@@ -415,6 +444,7 @@ function renderPlan(){
   };});
   $$("[data-reset]",el).forEach(function(b){b.onclick=function(){delete bucket(S.swaps)[b.dataset.reset]; save(); rerenderAll();};});
   $$("[data-greset]",el).forEach(function(b){b.onclick=function(){delete bucket(S.grams)[b.dataset.greset]; save(); rerenderAll();};});
+  $$("[data-btl]",el).forEach(function(b){b.onclick=function(){var l=dayLog(), i=+b.dataset.btl; l.water=(l.water===i+1)?i:i+1; save(); renderPlan();};});
   $$("[data-cup]",el).forEach(function(b){b.onclick=function(){var l=dayLog(), i=+b.dataset.cup; l.water=(l.water===i+1)?i:i+1; save(); renderPlan();};});
   $$("[data-g]",el).forEach(function(inp){
     inp.addEventListener("input",function(){
@@ -598,7 +628,7 @@ function weekWeights(){
 }
 function renderMore(){
   var c=S.client, h="", FU=c.followup;
-  if(c.tips&&c.tips.length) h+='<div class="card"><h2>'+T("tipsT")+'</h2><ul class="tips">'+c.tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join("")+'</ul></div>';
+  if(!c.simple&&c.tips&&c.tips.length) h+='<div class="card"><h2>'+T("tipsT")+'</h2><ul class="tips">'+c.tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join("")+'</ul></div>';
   if(c.dislikes_text) h+='<div class="card"><h2>'+T("dislT")+'</h2><p class="muted" style="margin:0">'+T("dislP",{x:esc(c.dislikes_text)})+'</p></div>';
   if(FU){
     var ww=weekWeights(), avg=ww.length?r1(ww.reduce(function(s,x){return s+x.v;},0)/ww.length):null;
