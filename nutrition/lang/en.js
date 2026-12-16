@@ -126,3 +126,6 @@ Object.assign(window.NL.en, {"pcSpoon": "tbsp", "pcTsp": "tsp", "pcCup": "cup", 
 
 /* fixed plans: options, water, calories */
 Object.assign(window.NL.en, {"pickOne": "Pick just one of these options today.", "waterTgt": "Daily water target", "waterNow": "{w} L so far · {n} of {c} — tap a bottle when you finish it", "kcalDay": "Daily calories"});
+
+/* eat all / pick what was eaten / outside the plan */
+Object.assign(window.NL.en, {"eatAll": "✅ Ate it all", "eatAllOn": "✓ Ate it all", "editB": "✏️ Edit", "eatPart": "✓ Ate part {n}/{c}", "pickDone": "Done ✓", "pickHint": "Tap only the items you ate from this meal, then tap “Done”.", "outT": "🍔 Ate anything outside the plan today?", "outPh": "Write what you ate… e.g. biryani at work", "outNote": "Your coach sees this in the weekly report.", "repPart": "(+{n} partly)", "repOut": "Outside the plan", "eatenHint": "Tap “Ate it all” on each meal you finish, or “Edit” if you ate only part of it — you'll see what's left of today's target."});

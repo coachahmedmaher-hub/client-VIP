@@ -45,8 +45,8 @@ h3{font-size:1rem;margin:0}
 .primary{background:var(--accent);color:var(--accent-ink)}
 .secondary{background:var(--surface2);color:var(--fg);border:1px solid var(--line)}
 .ghost{background:transparent;color:var(--sub);border:1px solid var(--line)}
-input[type=text],input[type=number],input[type=search],select{width:100%;background:var(--deep);color:var(--fg);border:1px solid var(--line);padding:12px;border-radius:11px;font-size:1rem;outline:none}
-input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+input[type=text],input[type=number],input[type=search],select,textarea{width:100%;background:var(--deep);color:var(--fg);border:1px solid var(--line);padding:12px;border-radius:11px;font-size:1rem;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
 .warn{background:#302b1e;color:#f1dc9e;border:1px solid #79613b;border-radius:11px;padding:10px 13px;font-size:.85rem}
 
 /* ---------- Gate / landing ---------- */
@@ -221,6 +221,18 @@ footer a{color:var(--accent);text-decoration:none;font-weight:700}
 .wsched{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}
 .wsched div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:.92rem}
 .wsched div.on{color:var(--sub)}.wsched b{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+/* eat all / edit (pick items) */
+.eatbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.eat.part{background:var(--gold);border-color:var(--gold);color:#2a1d05}
+.card.picking{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.pickhint{background:var(--surface2);border:1px dashed var(--accent);border-radius:10px;padding:8px 10px;margin:10px 0 2px;font-size:.85rem}
+.row.pickable{cursor:pointer;opacity:.55}
+.row.pickable.on{opacity:1}
+.row .ck{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:var(--accent-ink);font-size:.9rem}
+.row.pickable.on .ck{background:var(--accent);border-color:var(--accent)}
+.row.skip{opacity:.4}.row.skip .nm{text-decoration:line-through}
+.outcard textarea{width:100%;margin-top:8px;resize:vertical;min-height:54px;font:inherit}
+.otxt{font-weight:600;text-align:end;max-width:70%}
 @media print{.tabs,.swapbtn,.eat,footer .legal{display:none}}
 html[lang="ur"] body{font-family:"Noto Naskh Arabic","Cairo",sans-serif}
 html[lang="hi"] body{font-family:"Noto Sans Devanagari","Cairo",sans-serif}
@@ -334,19 +346,19 @@ html[dir="rtl"] select.langsel{padding:7px 12px 7px 30px;background-position:lef
   </div>
 </div>
 
-<script src="data/foods.js?v=19"></script>
-<script src="lang/ar.js?v=19"></script>
-<script src="lang/en.js?v=19"></script>
-<script src="lang/ur.js?v=19"></script>
-<script src="lang/hi.js?v=19"></script>
-<script src="lang/ml.js?v=19"></script>
-<script src="lang/fil.js?v=19"></script>
-<script src="lang/fr.js?v=19"></script>
-<script src="lang/de.js?v=19"></script>
-<script src="lang/ru.js?v=19"></script>
-<script src="data/clients.enc.js?v=19"></script>
-<script src="data/supplements.js?v=19"></script>
-<script src="data/links.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="data/foods.js?v=20"></script>
+<script src="lang/ar.js?v=20"></script>
+<script src="lang/en.js?v=20"></script>
+<script src="lang/ur.js?v=20"></script>
+<script src="lang/hi.js?v=20"></script>
+<script src="lang/ml.js?v=20"></script>
+<script src="lang/fil.js?v=20"></script>
+<script src="lang/fr.js?v=20"></script>
+<script src="lang/de.js?v=20"></script>
+<script src="lang/ru.js?v=20"></script>
+<script src="data/clients.enc.js?v=20"></script>
+<script src="data/supplements.js?v=20"></script>
+<script src="data/links.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

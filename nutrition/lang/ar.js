@@ -54,3 +54,6 @@ Object.assign(window.NL.ar, {"pcSpoon": "معلقة أكل", "pcTsp": "معلق�
 
 /* fixed plans: options, water, calories */
 Object.assign(window.NL.ar, {"pickOne": "اختار اختيار واحد بس من دول النهارده.", "waterTgt": "هدف المية اليومي", "waterNow": "شربت {w} لتر · {n} من {c} — دوس على الزجاجة لما تخلصها", "kcalDay": "السعرات اليومية"});
+
+/* eat all / pick what was eaten / outside the plan */
+Object.assign(window.NL.ar, {"eatAll": "✅ أكلتها كلها", "eatAllOn": "✓ أكلتها كلها", "editB": "✏️ تعديل", "eatPart": "✓ أكلت جزء {n}/{c}", "pickDone": "تم ✓", "pickHint": "دوس على كل صنف أكلته من الوجبة دي بس، وبعدين دوس «تم».", "outT": "🍔 أكلت حاجة برا النظام النهارده؟", "outPh": "اكتب اللي أكلته… مثلاً: برياني في الشغل", "outNote": "بتوصل للكابتن في التقرير الأسبوعي.", "repPart": "(+{n} جزئي)", "repOut": "أكل برا النظام", "eatenHint": "دوس «أكلتها كلها» على كل وجبة تخلصها، أو «تعديل» لو أكلت جزء منها بس، وهيظهرلك الفاضل من هدف اليوم."});

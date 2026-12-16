@@ -96,7 +96,12 @@ function load(){var s=store(skey())||{};
   S.closed=s.closed||{}; S.reports=s.reports||[];
   var ck=Object.keys(S.closed).sort(); while(ck.length>21){delete S.closed[ck.shift()];}
 }
-function dayLog(){var t=today(); if(!S.log[t]) S.log[t]={meals:{},water:0,supp:{}}; return S.log[t];}
+function dayLog(){var t=today(); if(!S.log[t]) S.log[t]={meals:{},water:0,supp:{}}; var L=S.log[t]; if(!L.part) L.part={}; return L;}
+/* a meal is eaten fully (meals[k]=1) or partly (part[k]={v:variant,i:{itemIndex:1}}) */
+function mKey(mi){return S.dayType+":"+mi;}
+function partOf(mi){ var pt=dayLog().part[mKey(mi)], m=dayPlan().meals[mi]; if(!pt) return null; if(m&&m.vi!=null&&pt.v!==m.vi) return null; return pt.i||{}; }
+function mealState(mi){ if(dayLog().meals[mKey(mi)]) return "all"; var p=partOf(mi); return p&&Object.keys(p).length?"part":"none"; }
+function itemEaten(mi,ii){ var st=mealState(mi); if(st==="all") return true; if(st==="part") return !!partOf(mi)[ii]; return false; }
 function rawDay(){var d=S.client.days||{}; return d[S.dayType]||d.train||d[Object.keys(d)[0]];}
 function varSel(mi){var v=bucket(S.opt)["v"+mi]; return v==null?0:+v;}
 function dayPlan(){   // a meal can offer variants (breakfast A / B): the chosen one becomes the meal's items
@@ -227,8 +232,7 @@ function renderApp(){
 function planTotals(onlyEaten){
   var p=dayPlan(), t={k:0,p:0,c:0,f:0}, log=dayLog();
   (p.meals||[]).forEach(function(m,mi){
-    if(onlyEaten && !log.meals[S.dayType+":"+mi]) return;
-    m.items.forEach(function(it,ii){var e=effItem(mi,ii,it); if(e){t.k+=e.m.k;t.p+=e.m.p;t.c+=e.m.c;t.f+=e.m.f;}});
+    m.items.forEach(function(it,ii){ if(onlyEaten&&!itemEaten(mi,ii)) return; var e=effItem(mi,ii,it); if(e){t.k+=e.m.k;t.p+=e.m.p;t.c+=e.m.c;t.f+=e.m.f;}});
   });
   return t;
 }
@@ -323,12 +327,13 @@ function rerenderAll(){ renderPlan(); renderTotals(); renderShop(); }
 function snapDay(){   // what the client actually did today, saved when they tap "finish today"
   var p=dayPlan(), log=dayLog(), TG=p.targets||S.client.targets||null, eat={k:0,p:0,c:0,f:0}, meals=[], sw=[];
   (p.meals||[]).forEach(function(m,mi){
-    var on=!!log.meals[S.dayType+":"+mi], t={k:0,p:0,c:0,f:0};
-    m.items.forEach(function(it,ii){var e=effItem(mi,ii,it); if(!e) return; t.k+=e.m.k;t.p+=e.m.p;t.c+=e.m.c;t.f+=e.m.f; if(e.swapped&&e.src) sw.push([e.src.id,e.f.id]);});
-    if(on){eat.k+=t.k;eat.p+=t.p;eat.c+=t.c;eat.f+=t.f;}
-    meals.push({mi:mi,n:m.name,e:on?1:0});
+    var st=mealState(mi), miss=[];
+    m.items.forEach(function(it,ii){var e=effItem(mi,ii,it); if(!e) return; var on=itemEaten(mi,ii);
+      if(on){eat.k+=e.m.k;eat.p+=e.m.p;eat.c+=e.m.c;eat.f+=e.m.f; if(e.swapped&&e.src) sw.push([e.src.id,e.f.id]);}
+      else if(st==="part") miss.push(e.f?e.f.id:(it.name||""));});
+    var row={mi:mi,n:m.name,e:st==="all"?1:(st==="part"?0.5:0)}; if(miss.length) row.miss=miss; meals.push(row);
   });
-  return {d:today(),dk:S.dayType,eat:{k:r0(eat.k),p:r0(eat.p),c:r0(eat.c),f:r0(eat.f)},tg:TG?{k:TG.k,p:TG.p,c:TG.c,f:TG.f}:null,meals:meals,sw:sw,w:S.client.water?r1((log.water||0)*(S.client.water.ml||500)/250):(S.client.water_cups?(log.water||0):null)};
+  return {d:today(),dk:S.dayType,eat:{k:r0(eat.k),p:r0(eat.p),c:r0(eat.c),f:r0(eat.f)},tg:TG?{k:TG.k,p:TG.p,c:TG.c,f:TG.f}:null,meals:meals,sw:sw,out:(log.out||"").trim()||null,w:S.client.water?r1((log.water||0)*(S.client.water.ml||500)/250):(S.client.water_cups?(log.water||0):null)};
 }
 function pendingDays(){ var used={}; S.reports.forEach(function(r){r.days.forEach(function(x){used[x.d]=1;});}); return Object.keys(S.closed).sort().filter(function(d){return !used[d];}); }
 function closeDay(){
@@ -343,10 +348,11 @@ function closeDay(){
 }
 function mealName(x){ var d=(S.client.days||{})[x.dk], m=d&&d.meals&&d.meals[x.mi]; return (m&&m.name)||x.n; }
 function repStats(r){
-  var D=r.days, st={n:D.length,from:D[0].d,to:D[D.length-1].d,eaten:0,total:0,avg:{k:0,p:0,c:0,f:0},tg:null,swaps:{},missed:{},protLow:0,kcalHigh:0,kcalLow:0,water:null,best:null,weak:null};
+  var D=r.days, st={n:D.length,from:D[0].d,to:D[D.length-1].d,eaten:0,part:0,outs:[],total:0,avg:{k:0,p:0,c:0,f:0},tg:null,swaps:{},missed:{},protLow:0,kcalHigh:0,kcalLow:0,water:null,best:null,weak:null};
   var tgs=D.filter(function(x){return x.tg;}), wsum=0, wn=0;
   D.forEach(function(x){
-    var e=x.meals.filter(function(m){return m.e;}).length; st.eaten+=e; st.total+=x.meals.length;
+    var full=x.meals.filter(function(m){return m.e===1;}).length, pp=x.meals.filter(function(m){return m.e===0.5;}).length, e=full+pp*0.5;
+    st.eaten+=full; st.part+=pp; st.total+=x.meals.length; if(x.out) st.outs.push({d:x.d,t:x.out});
     ["k","p","c","f"].forEach(function(k){st.avg[k]+=x.eat[k]/D.length;});
     x.meals.forEach(function(m){ if(!m.e){var nm=mealName({dk:x.dk,mi:m.mi,n:m.n}); st.missed[nm]=(st.missed[nm]||0)+1;} });
     x.sw.forEach(function(s){var k=s[0]+">"+s[1]; st.swaps[k]=(st.swaps[k]||0)+1;});
@@ -357,7 +363,7 @@ function repStats(r){
   if(tgs.length){ st.tg={k:0,p:0,c:0,f:0}; tgs.forEach(function(x){["k","p","c","f"].forEach(function(k){st.tg[k]+=x.tg[k]/tgs.length;});}); }
   if(wn) st.water=r1(wsum/wn*0.25);
   var sorted=D.slice().sort(function(a,b){return b._score-a._score;}); st.best=sorted[0]; st.weak=sorted[sorted.length-1];
-  st.pct=st.total?Math.round(st.eaten/st.total*100):0;
+  st.pct=st.total?Math.round((st.eaten+st.part*0.5)/st.total*100):0;
   st.topSwaps=Object.keys(st.swaps).sort(function(a,b){return st.swaps[b]-st.swaps[a];}).slice(0,3).map(function(k){var a=k.split(">");return {a:F[a[0]],b:F[a[1]],n:st.swaps[k]};}).filter(function(x){return x.a&&x.b;});
   var mk=Object.keys(st.missed).sort(function(a,b){return st.missed[b]-st.missed[a];}); st.topMissed=mk.length?{n:mk[0],c:st.missed[mk[0]]}:null;
   return st;
@@ -378,11 +384,12 @@ function repText(st){   // message to the coach: Arabic if the client uses Arabi
   var l=LANG==="ar"?"ar":"en", L=[];
   L.push("📊 "+TL(l,"repT")+" — "+(S.client.name||"")+" ("+S.code+")");
   L.push(TL(l,"repPeriod",{a:fmtD(st.from,l),b:fmtD(st.to,l),n:st.n}));
-  L.push("✅ "+TL(l,"repAdh")+": "+st.eaten+"/"+st.total+" ("+st.pct+"%)");
+  L.push("✅ "+TL(l,"repAdh")+": "+st.eaten+"/"+st.total+(st.part?" "+TL(l,"repPart",{n:st.part}):"")+" ("+st.pct+"%)");
   var a=st.avg, t=st.tg;
   L.push("🍽️ "+TL(l,"repAvg")+": "+r0(a.k)+(t?"/"+r0(t.k):"")+" "+TL(l,"kcal")+" · "+TL(l,"aP")+" "+r0(a.p)+(t?"/"+r0(t.p):"")+" · "+TL(l,"aC")+" "+r0(a.c)+(t?"/"+r0(t.c):"")+" · "+TL(l,"aF")+" "+r0(a.f)+(t?"/"+r0(t.f):""));
   if(st.topSwaps.length) L.push("🔄 "+TL(l,"repSwaps")+": "+st.topSwaps.map(function(x){var o=LANG;LANG=l;var s=FN(x.a)+ARW(l)+FN(x.b)+" ×"+x.n;LANG=o;return s;}).join(" | "));
   if(st.topMissed) L.push("⚠️ "+TL(l,"repMissed")+": "+st.topMissed.n+" ×"+st.topMissed.c);
+  if(st.outs.length) L.push("🍔 "+TL(l,"repOut")+": "+st.outs.map(function(o){return fmtD(o.d,l)+": "+o.t;}).join(" | "));
   L.push("⭐ "+TL(l,"repBest")+": "+fmtD(st.best.d,l)+" · "+TL(l,"repWeak")+": "+fmtD(st.weak.d,l));
   repNotes(st,l).forEach(function(x){L.push("• "+x);});
   return L.join("\n");
@@ -392,17 +399,19 @@ function repHtml(i){
   function row(lbl,k,u){ var v=r0(a[k]), tv=t?r0(t[k]):null, off=t&&Math.abs(v-tv)>tv*0.1; return '<div class="rrow"><span>'+lbl+'</span><b'+(off?' class="off"':'')+'>'+v+(tv!=null?' <small>/ '+tv+'</small>':'')+' '+u+'</b></div>'; }
   return '<div class="card report"><div class="meal-head"><h3>📊 '+T("repT")+'</h3><button type="button" class="eat" data-repclose>'+T("repClose")+'</button></div>'+
     '<div class="muted">'+esc(T("repPeriod",{a:fmtD(st.from,LANG),b:fmtD(st.to,LANG),n:st.n}))+'</div>'+
-    '<div class="rbig"><b>'+st.pct+'%</b><span>'+T("repAdh")+' · '+st.eaten+'/'+st.total+'</span><i style="width:'+st.pct+'%"></i></div>'+
+    '<div class="rbig"><b>'+st.pct+'%</b><span>'+T("repAdh")+' · '+st.eaten+'/'+st.total+(st.part?' '+T("repPart",{n:st.part}):'')+'</span><i style="width:'+st.pct+'%"></i></div>'+
     '<h4>'+T("repAvg")+'</h4>'+row(T("kcal"),"k","")+row(T("mPro"),"p","")+row(T("mCarb"),"c","")+row(T("mFat"),"f","")+
     '<h4>'+T("repSwaps")+'</h4>'+(st.topSwaps.length?st.topSwaps.map(function(x){return '<div class="rrow"><span>'+esc(FN(x.a))+ARW(LANG)+esc(FN(x.b))+'</span><b>×'+x.n+'</b></div>';}).join(""):'<div class="muted">'+T("repNoSwaps")+'</div>')+
     (st.topMissed?'<h4>'+T("repMissed")+'</h4><div class="rrow"><span>'+esc(st.topMissed.n)+'</span><b>×'+st.topMissed.c+'</b></div>':'')+
+    (st.outs.length?'<h4>🍔 '+T("repOut")+'</h4>'+st.outs.map(function(o){return '<div class="rrow"><span>'+esc(fmtD(o.d,LANG))+'</span><b class="otxt">'+esc(o.t)+'</b></div>';}).join(""):'')+
     '<div class="rrow"><span>⭐ '+T("repBest")+'</span><b>'+esc(fmtD(st.best.d,LANG))+'</b></div><div class="rrow"><span>💪 '+T("repWeak")+'</span><b>'+esc(fmtD(st.weak.d,LANG))+'</b></div>'+
     '<h4>'+T("repNotes")+'</h4><ul class="rnotes">'+repNotes(st,LANG).map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>'+
     '<a class="btn wa-send" target="_blank" rel="noopener" href="https://wa.me/'+WA+'?text='+encodeURIComponent(repText(st))+'">'+T("repSend")+'</a></div>';
 }
 function dayCardHtml(){
   var done=!!S.closed[today()], n=pendingDays().length;
-  var h='<div class="card daycard"><div class="meal-head"><h3>'+(done?T("daySaved"):T("dayDoneT"))+'</h3><span class="meal-kcal">'+T("weekProg",{n:n})+'</span></div>'+
+  var h='<div class="card outcard"><h3>'+T("outT")+'</h3><textarea id="outTx" rows="2" maxlength="300" placeholder="'+esc(T("outPh"))+'"'+(done?' disabled':'')+'>'+esc(dayLog().out||"")+'</textarea><div class="muted" style="font-size:.78rem;margin-top:4px">'+T("outNote")+'</div></div>';
+  h+='<div class="card daycard"><div class="meal-head"><h3>'+(done?T("daySaved"):T("dayDoneT"))+'</h3><span class="meal-kcal">'+T("weekProg",{n:n})+'</span></div>'+
     '<div class="dots">'+[0,1,2,3,4,5,6].map(function(i){return '<i class="'+(i<n?"on":"")+'"></i>';}).join("")+'</div>';
   h+= done ? (pendingDays().indexOf(today())>-1?'<button type="button" class="eat" data-reopen>'+T("dayReopen")+'</button>':'')
            : '<p class="muted" style="margin:8px 0">'+T("dayDoneHint")+'</p><button type="button" class="btn daybtn" data-closeday>'+T("dayDone")+'</button>';
@@ -414,11 +423,17 @@ function renderPlan(){
   if(S.client.editable) h+='<div class="muted" style="margin:4px 2px 0">'+T("editHint")+'</div>';
   h+='<div class="muted" style="margin:4px 2px 0">'+T("spoonHint")+'</div>';
   (p.meals||[]).forEach(function(m,mi){
-    var done=!!log.meals[S.dayType+":"+mi];
-    h+='<div class="card'+(done?' done':'')+'"><div class="meal-head"><div class="t"><h3>'+esc(m.name)+'</h3>'+(m.time?'<span class="meal-time">🕒 '+esc(m.time)+'</span>':'')+'<span class="meal-kcal" data-mealk="'+mi+'"></span></div>'+
-       '<button type="button" class="eat'+(done?' on':'')+'" data-eat="'+mi+'">'+(done?T("eatOn"):T("eatOff"))+'</button></div>'+
+    var st=mealState(mi), done=st==="all", ed=S._pick===mi, pt=partOf(mi)||{}, nI=m.items.length, nP=Object.keys(pt).length;
+    var btns= ed ? '<button type="button" class="eat on" data-pickdone="'+mi+'">'+T("pickDone")+'</button>'
+      : '<button type="button" class="eat'+(done?' on':'')+'" data-eat="'+mi+'">'+(done?T("eatAllOn"):T("eatAll"))+'</button>'+
+        '<button type="button" class="eat'+(st==="part"?' on part':'')+'" data-pick="'+mi+'">'+(st==="part"?T("eatPart",{n:nP,c:nI}):T("editB"))+'</button>';
+    h+='<div class="card'+(done?' done':'')+(ed?' picking':'')+'"><div class="meal-head"><div class="t"><h3>'+esc(m.name)+'</h3>'+(m.time?'<span class="meal-time">🕒 '+esc(m.time)+'</span>':'')+'<span class="meal-kcal" data-mealk="'+mi+'"></span></div>'+
+       '<div class="eatbtns">'+btns+'</div></div>'+(ed?'<div class="pickhint">'+T("pickHint")+'</div>':'')+
        (m.variants?'<div class="variants">'+m.variants.map(function(v,vi){return '<button type="button" class="pill'+(vi===m.vi?' on':'')+'" data-var="'+mi+':'+vi+'">'+esc(v.label)+'</button>';}).join("")+'</div>'+(SIMPLE()?'<div class="muted pick1">'+T("pickOne")+'</div>':''):'')+
-       m.items.map(function(it,ii){return itemRow(mi,ii,it);}).join("")+
+       m.items.map(function(it,ii){ var r=itemRow(mi,ii,it);
+         if(ed) return r.replace('<div class="row">','<div class="row pickable'+(pt[ii]?' on':'')+'" data-pk="'+mi+':'+ii+'"><span class="ck">'+(pt[ii]?'✓':'')+'</span>');
+         if(st==="part"&&!pt[ii]) return r.replace('<div class="row">','<div class="row skip">');
+         return r; }).join("")+
        (m.note?'<div class="note" style="margin-top:6px">💡 '+esc(m.note)+'</div>':'')+'</div>';
   });
   if(S.client.water) h+=waterHtml(log);
@@ -435,11 +450,22 @@ function renderPlan(){
   $$("[data-reopen]",el).forEach(function(b){b.onclick=function(){ var used=pendingDays().indexOf(today())>-1; if(used){delete S.closed[today()]; save(); renderPlan();} };});
   $$("[data-repview]",el).forEach(function(b){b.onclick=function(){S._rep=S.reports.length-1; renderPlan(); window.scrollTo({top:$("#t-plan").offsetTop-10,behavior:"smooth"});};});
   $$("[data-repclose]",el).forEach(function(b){b.onclick=function(){S._rep=null; renderPlan();};});
-  $$("[data-eat]",el).forEach(function(b){b.onclick=function(){var k=S.dayType+":"+b.dataset.eat, l=dayLog(); if(l.meals[k]) delete l.meals[k]; else l.meals[k]=1; save(); renderPlan(); renderTotals();};});
+  $$("[data-eat]",el).forEach(function(b){b.onclick=function(){var k=mKey(b.dataset.eat), l=dayLog(); if(l.meals[k]) delete l.meals[k]; else {l.meals[k]=1; delete l.part[k];} S._pick=null; save(); renderPlan(); renderTotals();};});
+  $$("[data-pick]",el).forEach(function(b){b.onclick=function(){var mi=+b.dataset.pick, k=mKey(mi), l=dayLog(), m=dayPlan().meals[mi];
+    if(l.meals[k]){ var all={}; m.items.forEach(function(x,ii){all[ii]=1;}); l.part[k]={v:m.vi,i:all}; delete l.meals[k]; }   // start from "everything" and untick
+    else if(!partOf(mi)) l.part[k]={v:m.vi,i:{}};
+    S._pick=mi; save(); renderPlan(); renderTotals();};});
+  $$("[data-pk]",el).forEach(function(r){r.addEventListener("click",function(ev){ if(ev.target.closest("button,input,a,select,textarea")) return;
+    var a=r.dataset.pk.split(":"), k=mKey(a[0]), l=dayLog(), p=l.part[k]; if(!p) return; if(p.i[a[1]]) delete p.i[a[1]]; else p.i[a[1]]=1; save(); renderPlan(); renderTotals();});});
+  $$("[data-pickdone]",el).forEach(function(b){b.onclick=function(){var mi=+b.dataset.pickdone, k=mKey(mi), l=dayLog(), p=l.part[k], m=dayPlan().meals[mi], n=p?Object.keys(p.i).length:0;
+    if(p&&n===m.items.length){ l.meals[k]=1; delete l.part[k]; } else if(!n) delete l.part[k];   // all ticked = whole meal, none = not eaten
+    S._pick=null; save(); renderPlan(); renderTotals();};});
+  var ot=$("#outTx",el); if(ot) ot.addEventListener("input",function(){ dayLog().out=ot.value; save(); });
   $$("[data-swap]",el).forEach(function(b){b.onclick=function(){var a=b.dataset.swap.split("-"); openSwap(+a[0],+a[1]);};});
   $$("[data-var]",el).forEach(function(b){b.onclick=function(){
     var a=b.dataset.var.split(":"), mi=a[0];
     [S.swaps,S.grams].forEach(function(o){var bk=bucket(o); Object.keys(bk).forEach(function(k){ if(k.split("-")[0]===mi) delete bk[k]; });});   // a swap or gram change belonged to the other variant
+    delete dayLog().part[mKey(mi)]; if(S._pick===+mi) S._pick=null;
     bucket(S.opt)["v"+mi]=+a[1]; save(); rerenderAll();
   };});
   $$("[data-reset]",el).forEach(function(b){b.onclick=function(){delete bucket(S.swaps)[b.dataset.reset]; save(); rerenderAll();};});

@@ -126,3 +126,6 @@ Object.assign(window.NL.de, {"pcSpoon": "EL", "pcTsp": "TL", "pcCup": "Tasse", "
 
 /* fixed plans: options, water, calories */
 Object.assign(window.NL.de, {"pickOne": "Wähle heute nur eine dieser Optionen.", "waterTgt": "Tägliches Wasserziel", "waterNow": "{w} L getrunken · {n} von {c} — tippe auf eine Flasche, wenn du sie leer hast", "kcalDay": "Kalorien pro Tag"});
+
+/* eat all / pick what was eaten / outside the plan */
+Object.assign(window.NL.de, {"eatAll": "✅ Alles gegessen", "eatAllOn": "✓ Alles gegessen", "editB": "✏️ Bearbeiten", "eatPart": "✓ Teilweise {n}/{c}", "pickDone": "Fertig ✓", "pickHint": "Tippe nur auf das, was du von dieser Mahlzeit gegessen hast, dann auf „Fertig“.", "outT": "🍔 Heute etwas außerhalb des Plans gegessen?", "outPh": "Schreib, was du gegessen hast… z. B. Biryani bei der Arbeit", "outNote": "Dein Coach sieht das im Wochenbericht.", "repPart": "(+{n} teilweise)", "repOut": "Außerhalb des Plans", "eatenHint": "Tippe bei jeder Mahlzeit auf „Alles gegessen“ oder auf „Bearbeiten“, wenn du nur einen Teil gegessen hast — dann siehst du, was vom Tagesziel übrig ist."});

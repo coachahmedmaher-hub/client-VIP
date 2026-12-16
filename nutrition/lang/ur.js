@@ -126,3 +126,6 @@ Object.assign(window.NL.ur, {"pcSpoon": "کھانے کا چمچ", "pcTsp": "چھ
 
 /* fixed plans: options, water, calories */
 Object.assign(window.NL.ur, {"pickOne": "آج ان میں سے صرف ایک آپشن چنیں۔", "waterTgt": "روزانہ پانی کا ہدف", "waterNow": "اب تک {w} لیٹر · {c} میں سے {n} — بوتل ختم ہو تو اس پر ٹیپ کریں", "kcalDay": "روزانہ کیلوریز"});
+
+/* eat all / pick what was eaten / outside the plan */
+Object.assign(window.NL.ur, {"eatAll": "✅ پورا کھا لیا", "eatAllOn": "✓ پورا کھا لیا", "editB": "✏️ ترمیم", "eatPart": "✓ کچھ حصہ کھایا {n}/{c}", "pickDone": "ہو گیا ✓", "pickHint": "اس کھانے میں سے صرف وہ چیزیں ٹیپ کریں جو آپ نے کھائیں، پھر «ہو گیا» دبائیں۔", "outT": "🍔 آج پلان کے علاوہ کچھ کھایا؟", "outPh": "جو کھایا لکھیں… مثلاً: کام پر بریانی", "outNote": "یہ کوچ کو ہفتہ وار رپورٹ میں نظر آئے گا۔", "repPart": "(+{n} جزوی)", "repOut": "پلان کے علاوہ", "eatenHint": "ہر کھانا ختم کرنے پر «پورا کھا لیا» دبائیں، یا صرف کچھ حصہ کھایا ہو تو «ترمیم» — آج کے ہدف میں سے باقی نظر آئے گا۔"});

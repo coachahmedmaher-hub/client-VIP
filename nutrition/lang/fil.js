@@ -126,3 +126,6 @@ Object.assign(window.NL.fil, {"pcSpoon": "kutsara", "pcTsp": "kutsarita", "pcCup
 
 /* fixed plans: options, water, calories */
 Object.assign(window.NL.fil, {"pickOne": "Pumili lang ng isa sa mga opsyong ito ngayong araw.", "waterTgt": "Target na tubig bawat araw", "waterNow": "{w} L na · {n} sa {c} — i-tap ang bote kapag naubos mo na", "kcalDay": "Calories bawat araw"});
+
+/* eat all / pick what was eaten / outside the plan */
+Object.assign(window.NL.fil, {"eatAll": "✅ Naubos ko", "eatAllOn": "✓ Naubos ko", "editB": "✏️ I-edit", "eatPart": "✓ Kaunti lang {n}/{c}", "pickDone": "Tapos ✓", "pickHint": "I-tap lang ang mga kinain mo mula sa meal na ito, tapos i-tap ang “Tapos”.", "outT": "🍔 May kinain ka bang wala sa plano ngayon?", "outPh": "Isulat ang kinain mo… hal.: biryani sa trabaho", "outNote": "Makikita ito ng coach sa lingguhang report.", "repPart": "(+{n} bahagya)", "repOut": "Wala sa plano", "eatenHint": "I-tap ang “Naubos ko” sa bawat meal na natapos mo, o “I-edit” kung bahagi lang ang kinain mo — makikita mo ang natitira sa target ngayon."});
