@@ -44,13 +44,14 @@
       STR.push({ n: e.name, d: e.day, a: x, b: y, bw, ch: pct(y, x), ra: a.reps, rb: b.reps });
     });
     STR.sort((p, q) => q.ch - p.ch);
-    const totVol = L.reduce((s, w) => s + w.vol, 0), totReps = L.reduce((s, w) => s + w.reps, 0);
-    const plan = L.reduce((s, w) => s + w.plan, 0), done = L.reduce((s, w) => s + w.done, 0);
+    const LT = R.focus ? [Z] : L;   // a single-week view counts only that week; the week before is just the comparison
+    const totVol = LT.reduce((s, w) => s + w.vol, 0), totReps = LT.reduce((s, w) => s + w.reps, 0);
+    const plan = LT.reduce((s, w) => s + w.plan, 0), done = LT.reduce((s, w) => s + w.done, 0);
     const heavier = STR.filter(s => s.ch > 0).length;
     const volCh = multi ? pct(Z.vol, F.vol) : 0;
     const comp = L.map(w => w.plan ? w.done / w.plan : 0);
     const skipped = exs.filter(e => L.every(w => !e.w[w.w] || !e.w[w.w].sets) && L.some(w => e.w[w.w] && e.w[w.w].plan > 0));
-    const zeroMus = R.muscles.filter(m => m.done === 0);
+    const zeroMus = R.muscles.filter(m => m.done === 0 && m.plan > 0);
     const unlogged = R.weeks.filter(w => !w.logged);
     const range = multi ? t("weeks", { a: F.w, b: Z.w }) : t("week1", { a: F.w });
     const wm = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='340' height='200'><text x='20' y='110' transform='rotate(-24 170 100)' font-family='Arial' font-size='22' font-weight='700' fill='#888'>${esc(R.client)} · AHMED MAHER</text></svg>`);
@@ -92,9 +93,9 @@
     </div>`;
 
     const kp = [
-      [t("kVol"), fmt(totVol), "kg", range, ""],
+      [t("kVol"), fmt(totVol), "kg", R.focus ? W(Z.w) : range, ""],
       multi ? [t("kVolCh", { a: F.w, b: Z.w }), sgn(volCh), "", `${fmt(F.vol)} → ${fmt(Z.vol)} kg`, volCh >= 0 ? "good" : "crit"] : [t("kVolSess"), fmt(F.vol / Math.max(1, R.days.length)), "kg", t("avg"), ""],
-      [t("kReps"), fmt(totReps), "", L.map(w => fmt(w.reps)).join(" · "), ""],
+      [t("kReps"), fmt(totReps), "", R.focus ? W(Z.w) : L.map(w => fmt(w.reps)).join(" · "), ""],
       [t("kSets"), plan ? Math.round(done / plan * 100) : 0, "%", t("kSetsSub", { d: done, p: plan }), done / plan >= 0.85 ? "good" : "warn"],
       STR.length ? [t("kHeavier"), heavier, `/ ${STR.length}`, t("kHeavierSub", { a: F.w, b: Z.w }), heavier >= STR.length / 2 ? "good" : "warn"] : [t("kEx"), exs.length, "", t("kExSub"), ""],
     ];
@@ -201,7 +202,7 @@
 
     /* 05 muscles */
     (function () {
-      const M = [...R.muscles].sort((a, b) => (a.done / a.plan) - (b.done / b.plan) || b.plan - a.plan);
+      const M = R.muscles.filter(m => m.plan > 0).sort((a, b) => (a.done / a.plan) - (b.done / b.plan) || b.plan - a.plan);
       const host = root.querySelector("#cMus"), rowH = 26, w = 440, x0 = 112, h = M.length * rowH + 6;
       const s = svgRoot(host, w, h, t("pMus", { range }));
       const max = Math.max(...M.map(m => m.plan)) * 1.05 || 1, iw = w - x0 - 96;
@@ -226,5 +227,59 @@
       root.querySelector("#tbl").innerHTML = head + `<tbody>${body}</tbody>`;
     })();
   }
-  window.Report = { render };
+  /* cycle → cycle: where the client got to */
+  function renderCompare(root, A, B) {
+    const bind = tipper();
+    const LA = A.weeks.filter(w => w.logged), LB = B.weeks.filter(w => w.logged);
+    const avg = (L, k) => L.length ? L.reduce((s, w) => s + w[k], 0) / L.length : 0;
+    const comp = L => { const p = L.reduce((s, w) => s + w.plan, 0); return p ? L.reduce((s, w) => s + w.done, 0) / p * 100 : 0; };
+    const key = s => String(s).toLowerCase().replace(/[^a-z]/g, "");
+    const best = e => { let top = 0, reps = 0; for (const k in e.w) { const x = e.w[k]; if (!x.sets) continue; top = Math.max(top, x.top || 0); reps = Math.max(reps, x.reps || 0); } return { top, reps }; };
+    const mapA = {}; A.ex.forEach(e => { const k = key(e.name), b = best(e); if (!mapA[k] || b.top > mapA[k].top || (!b.top && b.reps > mapA[k].reps)) mapA[k] = { ...b, e }; });
+    const rows = [], seen = {}, fresh = [];
+    B.ex.forEach(e => { const k = key(e.name); if (seen[k]) { const r = rows.find(x => x.k === k); if (r) { const b = best(e); if (b.top > r.b) r.b = b.top; } return; } seen[k] = 1;
+      const a = mapA[k], b = best(e); if (e.timed) return;
+      if (!a) { if (b.top || b.reps) fresh.push(e); return; }
+      const bw = e.useBW && !a.top && !b.top;
+      const x = bw ? a.reps : a.top, y = bw ? b.reps : b.top; if (!x || !y) return;
+      if (y / x >= 2.5 || y / x <= 0.6) return;   // most likely a typo in one of the logs — leave it out rather than show a fake jump
+      rows.push({ k, n: e.name, a: x, b: y, bw, ch: pct(y, x) }); });
+    rows.sort((p, q) => q.ch - p.ch);
+    const up = rows.filter(r => r.ch > 0).length;
+    const vA = avg(LA, "vol"), vB = avg(LB, "vol"), rA = avg(LA, "reps"), rB = avg(LB, "reps"), cA = comp(LA), cB = comp(LB);
+    const la = A.label || "1", lb = B.label || "2";
+    root.innerHTML = `<div class="wrap">
+      <section class="top"><div><div class="eyebrow">${esc(t("eyebrow", { name: t("coach") }))}</div>
+        <h1><span class="cn">${esc(B.client)}</span> <span class="lb" dir="ltr">${esc(la)} → ${esc(lb)}</span></h1>
+        <div class="meta"><span>${t("cmpSub")}</span></div></div></section>
+      <section class="kpis">${[
+        [t("cmpVol"), fmt(vB), "kg", `${fmt(vA)} → ${fmt(vB)} kg`, pct(vB, vA)],
+        [t("cmpReps"), fmt(rB), "", `${fmt(rA)} → ${fmt(rB)}`, pct(rB, rA)],
+        [t("kSets"), Math.round(cB), "%", `${Math.round(cA)}% → ${Math.round(cB)}%`, cB - cA],
+        [t("cmpUp"), up, `/ ${rows.length}`, t("cmpUpSub"), up >= rows.length / 2 ? 1 : -1],
+      ].map(([l, v, u, s, c], i) => `<div class="kpi${i === 0 ? " hero" : ""}"><span class="lab">${l}</span><span class="val num" dir="ltr">${v}<small>${u}</small></span><span class="sub"><span class="chip ${c >= 0 ? "good" : "crit"}" dir="ltr">${c >= 0 ? "▲" : "▼"} ${i < 2 ? sgn(c) : i === 2 ? (c >= 0 ? "+" : "") + Math.round(c) + " pts" : ""}</span> <bdi>${s}</bdi></span></div>`).join("")}</section>
+      <article class="panel"><header><span class="idx">01 · ${t("iLoad")}</span><h2>${t(vB >= vA ? "cmpHVolUp" : "cmpHVolDown", { x: Math.abs(Math.round(pct(vB, vA))) })}</h2><p>${t("cmpPVol")}</p></header><div id="cmpVol"></div></article>
+      ${rows.length ? `<article class="panel"><header><span class="idx">02 · ${t("iStr")}</span><h2>${t("cmpHStr", { n: up, m: rows.length })}</h2><p>${t("cmpPStr")}</p></header>
+        <div class="tablebox" dir="ltr"><table class="cmpt"><thead><tr><th>${t("thEx")}</th><th dir="ltr">${esc(la)}</th><th dir="ltr">${esc(lb)}</th><th>${t("cmpCh")}</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td dir="ltr">${esc(r.n)}</td><td dir="ltr">${r.a}${r.bw ? " reps" : " kg"}</td><td dir="ltr">${r.b}${r.bw ? " reps" : " kg"}</td><td dir="ltr" class="${r.ch > 0 ? "up" : r.ch < 0 ? "down" : ""}">${sgn(r.ch)}</td></tr>`).join("")}</tbody></table></div></article>` : ""}
+      ${fresh.length ? `<article class="panel"><header><span class="idx">03 · ${t("iNext")}</span><h2>${t("cmpNew", { n: fresh.length })}</h2><p>${t("cmpPNew")}</p></header>
+        <div class="skips">${fresh.map(e => `<div class="skip"><b dir="ltr">${esc(e.name)}</b><span>${t("dayW", { n: e.day })} · ${esc(mu(e.muscle))}</span></div>`).join("")}</div></article>` : ""}
+    </div>`;
+    /* weekly volume, both cycles side by side */
+    const host = root.querySelector("#cmpVol"), N = Math.max(A.weeks.length, B.weeks.length), w = 560, h = 260, m = { l: 52, r: 10, t: 34, b: 50 };
+    const max = niceMax(Math.max(...A.weeks.map(x => x.vol), ...B.weeks.map(x => x.vol)) * 1.12), iw = w - m.l - m.r, ih = h - m.t - m.b, y = v => m.t + ih - v / max * ih;
+    const sv = svgRoot(host, w, h, t("cmpPVol"));
+    for (let k = 0; k <= 5; k++) { const v = max / 5 * k; el("line", { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-dasharray": k ? "2 4" : "" }, sv);
+      el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end", "font-size": 11 }, sv).textContent = v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + "k" : v; }
+    const bw = Math.min(34, iw / N * 0.3);
+    for (let i = 0; i < N; i++) { const cx = m.l + iw / N * (i + .5);
+      el("text", { x: cx, y: h - 30, "text-anchor": "middle", "font-size": 12, "font-weight": 600 }, sv).textContent = t("week", { n: i + 1 });
+      [[A.weeks[i], "var(--w1)", -1, la], [B.weeks[i], "var(--accent)", 1, lb]].forEach(([d, col, side, lab]) => { if (!d || !d.logged) return; const x = cx + (side < 0 ? -bw - 2 : 2), g = el("g", {}, sv);
+        el("path", { class: "mk", d: roundTop(x, y(d.vol), bw, m.t + ih - y(d.vol), 5), fill: col }, g);
+        el("text", { x: x + bw / 2, y: y(d.vol) - 6, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, style: "fill:var(--ink)" }, g).textContent = (d.vol / 1000).toFixed(1) + "k";
+        bind(g, `<b>${esc(lab)} · ${t("week", { n: d.w })}</b><br>${t("tVol", { v: fmt(d.vol) })}`); }); }
+    [[la, "var(--w1)"], [lb, "var(--accent)"]].forEach(([lab, col], i) => { const x = m.l + i * 120;
+      el("rect", { x, y: h - 14, width: 12, height: 12, rx: 3, fill: col }, sv); el("text", { x: x + 18, y: h - 4, "font-size": 12 }, sv).textContent = lab; });
+  }
+  window.Report = { render, renderCompare };
 })();
