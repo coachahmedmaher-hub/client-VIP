@@ -129,3 +129,4 @@ Object.assign(window.NL.en, {"pickOne": "Pick just one of these options today.",
 
 /* eat all / pick what was eaten / outside the plan */
 Object.assign(window.NL.en, {"eatAll": "✅ Ate it all", "eatAllOn": "✓ Ate it all", "editB": "✏️ Edit", "eatPart": "✓ Ate part {n}/{c}", "pickDone": "Done ✓", "pickHint": "Tap only the items you ate from this meal, then tap “Done”.", "outT": "🍔 Ate anything outside the plan today?", "outPh": "Write what you ate… e.g. biryani at work", "outNote": "Your coach sees this in the weekly report.", "repPart": "(+{n} partly)", "repOut": "Outside the plan", "eatenHint": "Tap “Ate it all” on each meal you finish, or “Edit” if you ate only part of it — you'll see what's left of today's target."});
+Object.assign(window.NL.en, {"eatenHint2": "Tap “Ate it all” on each meal you finish, or “Edit” if you ate only part of it."});
