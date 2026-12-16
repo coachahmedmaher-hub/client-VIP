@@ -201,7 +201,7 @@ function tryLogin(code,silent){
     S.code=c; S.client0=cl; S.client=locC(cl); EXCL={};
     (cl.extraFoods||[]).forEach(function(x){ if(!F[x.id]){F[x.id]=x; FOODS.push(x);} });
     (cl.exclude||[]).forEach(function(id){EXCL[id]=1;});
-    load(); store("amn:code",c);
+    load(); store("amn:code",c); sendClosed(); flushQ();
     var wd=["sun","mon","tue","wed","thu","fri","sat"][new Date().getDay()]; if(cl.days&&cl.days[wd]) S.dayType=wd;   // weekly plans open on today
     $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden"); window.scrollTo(0,0);
     renderApp();
@@ -336,8 +336,33 @@ function snapDay(){   // what the client actually did today, saved when they tap
   return {d:today(),dk:S.dayType,eat:{k:r0(eat.k),p:r0(eat.p),c:r0(eat.c),f:r0(eat.f)},tg:TG?{k:TG.k,p:TG.p,c:TG.c,f:TG.f}:null,meals:meals,sw:sw,out:(log.out||"").trim()||null,w:S.client.water?r1((log.water||0)*(S.client.water.ml||500)/250):(S.client.water_cups?(log.water||0):null)};
 }
 function pendingDays(){ var used={}; S.reports.forEach(function(r){r.days.forEach(function(x){used[x.d]=1;});}); return Object.keys(S.closed).sort().filter(function(d){return !used[d];}); }
+/* ---------- coach follow-up sheet: finished days + weights go to the coach's Google Sheet ---------- */
+var API=String(window.AM_NUT_API||"").trim(), flushing=false;
+function outbox(){ return store("amn:outbox")||[]; }
+function sameJob(a,b){ return a.action===b.action&&a.code===b.code&&a.d===b.d; }
+function sendQ(o){ if(!API) return; var q=outbox().filter(function(x){return !sameJob(x,o);}); q.push(o); store("amn:outbox",q.slice(-60)); flushQ(); }
+function flushQ(){
+  if(!API||flushing) return; var q=outbox(); if(!q.length) return; flushing=true; var o=q[0];
+  fetch(API,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.json();}).then(function(j){
+    flushing=false;
+    if(j&&(j.ok||j.err==="bad")){ store("amn:outbox",outbox().filter(function(x){return !sameJob(x,o);})); flushQ(); }   // sent (or unusable) → next one
+  }).catch(function(){ flushing=false; });   // offline: stays in the outbox and goes next time the site opens
+}
+window.addEventListener("online",flushQ);
+function arT(s){ var d=S.client0&&S.client0.i18n&&S.client0.i18n.ar; return (d&&d[s])||s; }   // the coach reads Arabic
+function arFood(id){ var f=F[id]; if(!f) return arT(id); var o=LANG; LANG="ar"; var n=FN(f); LANG=o; return n; }
+function dayPayload(x){
+  var D=(S.client0.days||{})[x.dk]||{}, mn=function(m){ var r=D.meals&&D.meals[m.mi]; return arT((r&&r.name)||m.n||""); };
+  var full=0, part=0, missed=[], partial=[];
+  x.meals.forEach(function(m){ if(m.e===1) full++; else if(m.e===0.5){ part++; partial.push(mn(m)+" (ماتاكلش منها: "+(m.miss||[]).map(arFood).join("، ")+")"); } else missed.push(mn(m)); });
+  return {action:"day",code:S.code,name:S.client0.name||"",d:x.d,dk:arT(D.label||x.dk),eat:x.eat,tg:x.tg,full:full,part:part,total:x.meals.length,
+    missed:missed.join("، "),partial:partial.join(" | "),water:x.w!=null?r1(x.w*0.25):"",out:x.out||"",
+    swaps:(x.sw||[]).map(function(p){return arFood(p[0])+" ← "+arFood(p[1]);}).join("، ")};
+}
+function sendClosed(){ if(!API) return; Object.keys(S.closed).forEach(function(d){ var x=S.closed[d]; if(x&&!x.sent){ sendQ(dayPayload(x)); x.sent=1; } }); save(); }
+function sendWeight(kg,note){ if(API&&kg>=30&&kg<=300) sendQ({action:"weight",code:S.code,name:S.client0.name||"",d:today(),kg:kg,note:note||""}); }
 function closeDay(){
-  S.closed[today()]=snapDay();
+  S.closed[today()]=snapDay(); sendClosed();
   var pend=pendingDays();
   if(pend.length>=7){
     var days=pend.slice(0,7).map(function(d){return S.closed[d];});
@@ -689,7 +714,7 @@ function renderMore(){
       $("#fuSend").href="https://wa.me/"+WA+"?text="+encodeURIComponent(t);
     };
     $$("#t-more .fgrid input, #t-more .fgrid select").forEach(function(i){i.addEventListener("input",upd);i.addEventListener("change",upd);});
-    $("#fuAdd").onclick=function(){var v=num($("#fuW").value); if(!v||v<30||v>300){$("#fuW").focus();return;} var d=today(); S.fu.w=(S.fu.w||[]).filter(function(x){return x.d!==d;}); S.fu.w.push({d:d,v:v}); S.fu.w=S.fu.w.slice(-30); save(); renderMore();};
+    $("#fuAdd").onclick=function(){var v=num($("#fuW").value); if(!v||v<30||v>300){$("#fuW").focus();return;} var d=today(); S.fu.w=(S.fu.w||[]).filter(function(x){return x.d!==d;}); S.fu.w.push({d:d,v:v}); S.fu.w=S.fu.w.slice(-30); save(); sendWeight(v,""); renderMore();};
     $$("[data-wdel]",el).forEach(function(a){a.onclick=function(){S.fu.w=(S.fu.w||[]).filter(function(x){return x.d!==a.dataset.wdel;}); save(); renderMore();};});
     upd();
   } else {
@@ -699,7 +724,7 @@ function renderMore(){
       $("#wSend").href="https://wa.me/"+WA+"?text="+encodeURIComponent(t);
     };
     $("#wKg").oninput=wUpd; $("#wNote").oninput=wUpd; wUpd();
-    $("#wSend").addEventListener("click",function(e){ if(!num($("#wKg").value)){e.preventDefault(); $("#wKg").focus();} });
+    $("#wSend").addEventListener("click",function(e){ var kg=num($("#wKg").value); if(!kg){e.preventDefault(); $("#wKg").focus(); return;} sendWeight(kg,$("#wNote").value.trim()); });
   }
 }
 

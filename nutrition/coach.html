@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07110c">
+<title>متابعة التغذية — كابتن أحمد ماهر</title>
+<style>
+:root{--bg:#07110c;--surface:#0d1b14;--surface2:#12251b;--deep:#050d09;--accent:#3fcf7f;--ink:#032212;--gold:#f2c36b;--red:#ff6b6b;--fg:#eef6f1;--sub:#9db5a8;--line:#21392c;--blue:#6fb0f0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.55}
+.wrap{max-width:920px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.logo{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:var(--ink);border-radius:12px;width:42px;height:42px;font-weight:900;direction:ltr}
+h1{font-size:1.15rem;margin:0}h2{font-size:1.05rem;margin:0 0 10px}
+.muted{color:var(--sub);font-size:.88rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+input{width:100%;background:var(--deep);color:var(--fg);border:1px solid var(--line);padding:12px;border-radius:11px;font-size:1rem;font-family:inherit}
+.btn{border:0;border-radius:11px;padding:11px 16px;font-weight:800;cursor:pointer;font-family:inherit;font-size:.95rem}
+.btn.p{background:var(--accent);color:var(--ink)}.btn.g{background:var(--surface2);color:var(--fg);border:1px solid var(--line)}
+.err{color:var(--red);min-height:1.4em;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.cl{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;text-align:start;color:inherit;font:inherit;width:100%}
+.cl:hover{border-color:var(--accent)}
+.cl .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.cl b.n{font-size:1.05rem}.code{font-size:.75rem;color:var(--sub);direction:ltr}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:800;margin-top:6px}
+.ok{background:rgba(63,207,127,.15);color:var(--accent)}.warn{background:rgba(242,195,107,.15);color:var(--gold)}.bad{background:rgba(255,107,107,.15);color:var(--red)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:10px;font-size:.88rem}
+.kv>span:nth-child(odd){color:var(--sub)}.kv b{font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--deep);border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}.stat small{color:var(--sub);font-size:.75rem}
+.day{border-top:1px solid var(--line);padding:10px 0}
+.day .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.nums{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem;color:var(--sub);margin-top:4px}.nums b{color:var(--fg)}
+.off{color:var(--gold)!important}
+.note{font-size:.85rem;margin-top:4px}
+.chart svg{width:100%;height:auto;display:block}
+.hidden{display:none!important}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div style="display:flex;gap:10px;align-items:center"><span class="logo">AM</span><div><h1>متابعة التغذية</h1><div class="muted">كابتن أحمد ماهر</div></div></div>
+    <div class="tabs"><button class="btn g hidden" id="back">→ كل العملاء</button><button class="btn g hidden" id="refresh">🔄 تحديث</button><button class="btn g hidden" id="logout">خروج</button></div>
+  </header>
+
+  <div id="login" class="card" style="max-width:420px;margin:40px auto">
+    <h2>دخول الكوتش</h2>
+    <form id="lf"><input type="password" id="pw" placeholder="الباسورد" autocomplete="current-password"><button class="btn p" style="width:100%;margin-top:10px">دخول</button></form>
+    <div class="err" id="lerr"></div>
+  </div>
+
+  <div id="list" class="hidden"></div>
+  <div id="detail" class="hidden"></div>
+</div>
+<script src="data/api.js?v=21"></script>
+<script>
+(function(){
+var API=String(window.AM_NUT_API||"").trim(), TOK=sessionStorage.getItem("amn-coach")||"", DATA=null;
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function call(o){ o.token=TOK; return fetch(API,{method:"POST",body:JSON.stringify(o)}).then(function(r){return r.json();}); }
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+function ago(d){ if(!d) return null; return Math.round((new Date(today()+"T00:00:00")-new Date(d+"T00:00:00"))/864e5); }
+function agoTxt(n){ if(n==null) return "مسجلش لسه"; if(n<=0) return "النهارده"; if(n===1) return "امبارح"; if(n===2) return "من يومين"; return "من "+n+" أيام"; }
+function fmt(d){ try{return new Date(d+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"short"});}catch(e){return d;} }
+function num(v){ return v===""||v==null?"—":v; }
+function pr(a,b,cls){ return '<bdi dir="ltr"><b'+(cls?' class="'+cls+'"':'')+'>'+num(a)+'</b>'+(b?' / '+b:'')+'</bdi>'; }
+function show(id){ ["login","list","detail"].forEach(function(k){$("#"+k).classList.toggle("hidden",k!==id);}); $("#back").classList.toggle("hidden",id!=="detail"); $("#refresh").classList.toggle("hidden",id==="login"); $("#logout").classList.toggle("hidden",id==="login"); }
+function lost(j){ if(j&&j.err==="auth"){ TOK=""; sessionStorage.removeItem("amn-coach"); show("login"); $("#lerr").textContent="الجلسة خلصت — ادخل تاني"; return true; } return false; }
+
+$("#lf").onsubmit=function(e){ e.preventDefault();
+  if(!API){ $("#lerr").textContent="لسه محطتش رابط الشيت في ملف data/api.js"; return; }
+  $("#lerr").textContent="...";
+  fetch(API,{method:"POST",body:JSON.stringify({action:"login",password:$("#pw").value})}).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok){ $("#lerr").textContent="الباسورد غلط"; return; }
+    TOK=j.token; sessionStorage.setItem("amn-coach",TOK); $("#lerr").textContent=""; loadList();
+  }).catch(function(){ $("#lerr").textContent="مش قادر أوصل للشيت — اتأكد من الرابط والنشر"; });
+};
+$("#logout").onclick=function(){ TOK=""; sessionStorage.removeItem("amn-coach"); show("login"); };
+$("#back").onclick=function(){ show("list"); };
+$("#refresh").onclick=function(){ if(!$("#detail").classList.contains("hidden")&&CUR) openClient(CUR); else loadList(); };
+
+function adhTag(a){ if(a==null) return ""; var c=a>=80?"ok":a>=60?"warn":"bad"; return '<span class="tag '+c+'">التزام '+a+'%</span>'; }
+function loadList(){
+  show("list"); $("#list").innerHTML='<div class="card muted">بيحمّل...</div>';
+  call({action:"overview"}).then(function(j){
+    if(lost(j)) return; if(!j.ok){ $("#list").innerHTML='<div class="card err">حصلت مشكلة</div>'; return; }
+    DATA=j.clients;
+    var L=DATA.slice().sort(function(a,b){ return (ago(b.lastDay)||0)-(ago(a.lastDay)||0); });
+    var h='<div class="muted" style="margin:8px 2px">الأيام بتتسجل لوحدها لما العميل يدوس «✅ تم اليوم». الأرقام آخر 7 أيام متسجلين. اللي مسجلش بقاله فترة بيظهر الأول.</div>';
+    if(!L.length) h+='<div class="card muted">لسه مفيش أي عميل سجل يوم.</div>';
+    h+='<div class="grid">'+L.map(function(c){
+      var a=ago(c.lastDay), late=a==null||a>=3, wd=(c.w0&&c.wl)?Math.round((c.wl.kg-c.w0.kg)*10)/10:null;
+      return '<button class="cl" data-c="'+esc(c.code)+'"><div class="top"><b class="n">'+esc(c.name||c.code)+'</b><span class="code">'+esc(c.code)+'</span></div>'+
+        '<span class="tag '+(late?'bad':'ok')+'">آخر تسجيل: '+agoTxt(a)+'</span> '+adhTag(c.adh7)+
+        '<div class="kv"><span>متوسط السعرات / الهدف</span><span>'+pr(c.k7,c.tk)+'</span><span>متوسط البروتين / الهدف</span><span>'+pr(c.p7,c.tp)+' جم</span>'+
+        '<span>الوزن</span><b>'+(c.wl?c.wl.kg+' كجم'+(wd?' <small dir="ltr" class="'+(wd<0?'':'off')+'">('+(wd>0?'+':'')+wd+')</small>':''):'—')+'</b><span>أكل برا النظام</span><b>'+c.outs7+' يوم</b></div></button>';
+    }).join("")+'</div>';
+    $("#list").innerHTML=h;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-c]"),function(b){b.onclick=function(){openClient(b.dataset.c);};});
+  }).catch(function(){ $("#list").innerHTML='<div class="card err">مش قادر أوصل للشيت</div>'; });
+}
+
+function wChart(w){
+  if(w.length<2) return w.length?'<div class="muted">وزن واحد بس متسجل: '+w[0].kg+' كجم ('+fmt(w[0].d)+')</div>':'<div class="muted">لسه مفيش وزن متسجل.</div>';
+  var W=600,H=200,P=34, ks=w.map(function(x){return +x.kg;}), mn=Math.min.apply(0,ks)-1, mx=Math.max.apply(0,ks)+1;
+  var t0=new Date(w[0].d).getTime(), t1=new Date(w[w.length-1].d).getTime()||t0+1;
+  var X=function(d){return P+(new Date(d).getTime()-t0)/((t1-t0)||1)*(W-2*P);}, Y=function(k){return H-P-(k-mn)/(mx-mn)*(H-2*P);};
+  var pts=w.map(function(x){return X(x.d).toFixed(1)+","+Y(+x.kg).toFixed(1);}).join(" ");
+  var g=''; for(var i=0;i<=2;i++){ var v=mn+(mx-mn)*i/2, y=Y(v); g+='<line x1="'+P+'" x2="'+(W-P)+'" y1="'+y+'" y2="'+y+'" stroke="#21392c"/><text x="'+(P-6)+'" y="'+(y+4)+'" fill="#9db5a8" font-size="11" text-anchor="end">'+v.toFixed(1)+'</text>'; }
+  var dots=w.map(function(x){return '<circle cx="'+X(x.d)+'" cy="'+Y(+x.kg)+'" r="4.5" fill="#3fcf7f" stroke="#0d1b14" stroke-width="2"><title>'+fmt(x.d)+': '+x.kg+' كجم</title></circle>';}).join("");
+  var lab='<text x="'+X(w[0].d)+'" y="'+(H-10)+'" fill="#9db5a8" font-size="11" text-anchor="start">'+fmt(w[0].d)+'</text><text x="'+X(w[w.length-1].d)+'" y="'+(H-10)+'" fill="#9db5a8" font-size="11" text-anchor="end">'+fmt(w[w.length-1].d)+'</text>';
+  var last=w[w.length-1]; lab+='<text x="'+X(last.d)+'" y="'+(Y(+last.kg)-10)+'" fill="#eef6f1" font-size="12" font-weight="700" text-anchor="end">'+last.kg+'</text>';
+  return '<div class="chart" dir="ltr"><svg viewBox="0 0 '+W+' '+H+'">'+g+'<polyline points="'+pts+'" fill="none" stroke="#3fcf7f" stroke-width="2.5"/>'+dots+lab+'</svg></div>';
+}
+var CUR=null;
+function openClient(code){
+  CUR=code; show("detail"); window.scrollTo(0,0); $("#detail").innerHTML='<div class="card muted">بيحمّل...</div>';
+  call({action:"client",code:code}).then(function(j){
+    if(lost(j)) return; if(!j.ok){ $("#detail").innerHTML='<div class="card err">حصلت مشكلة</div>'; return; }
+    var c=(DATA||[]).filter(function(x){return x.code===code;})[0]||{name:code}, D=j.days, last7=D.slice(-7);
+    var av=function(f){ return last7.length?Math.round(last7.reduce(function(s,d){return s+(+d[f]||0);},0)/last7.length):"—"; };
+    var wd=j.w.length>1?Math.round((j.w[j.w.length-1].kg-j.w[0].kg)*10)/10:null;
+    var h='<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">'+esc(c.name||code)+'</h2><span class="code">'+esc(code)+'</span></div>'+
+      '<div class="muted">'+D.length+' يوم متسجل · آخر تسجيل: '+agoTxt(ago(c.lastDay))+'</div><div class="stats" style="margin-top:12px">'+
+      '<div class="stat"><b>'+av("adh")+'%</b><small>الالتزام (آخر 7)</small></div>'+
+      '<div class="stat"><b>'+av("k")+'</b><small>متوسط السعرات'+(c.tk?' (الهدف '+c.tk+')':'')+'</small></div>'+
+      '<div class="stat"><b>'+av("p")+'</b><small>متوسط البروتين'+(c.tp?' (الهدف '+c.tp+')':'')+'</small></div>'+
+      '<div class="stat"><b dir="ltr">'+(wd==null?'—':(wd>0?'+':'')+wd)+'</b><small>تغيّر الوزن (كجم)</small></div></div></div>';
+    h+='<div class="card"><h2>⚖️ الوزن</h2>'+wChart(j.w)+'</div>';
+    h+='<div class="card"><h2>📅 الأيام</h2>'+(D.length?D.slice().reverse().map(function(d){
+      var offK=d.tk&&Math.abs(d.k-d.tk)>d.tk*0.1, offP=d.tp&&d.p<d.tp*0.9;
+      return '<div class="day"><div class="h"><b>'+esc(fmt(d.d))+(d.dk&&d.dk!=="all"?' <span class="muted">· '+esc(d.dk)+'</span>':'')+'</b>'+adhTag(d.adh===""?null:d.adh)+'</div>'+
+        '<div class="bar"><i style="width:'+(+d.adh||0)+'%"></i></div>'+
+        '<div class="nums"><span>الوجبات: '+pr(d.full,d.total)+(d.part?' (+'+d.part+' جزء)':'')+'</span><span>سعرات: '+pr(d.k,d.tk,offK?'off':'')+'</span>'+
+        '<span>بروتين: '+pr(d.p,d.tp,offP?'off':'')+'</span><span>كارب: <b>'+num(d.c)+'</b></span><span>دهون: <b>'+num(d.f)+'</b></span>'+(d.water!==""?'<span>💧 <b>'+d.water+'</b> لتر</span>':'')+'</div>'+
+        (d.missed?'<div class="note">❌ ماكلش: '+esc(d.missed)+'</div>':'')+
+        (d.partial?'<div class="note">◐ '+esc(d.partial)+'</div>':'')+
+        (d.out?'<div class="note" style="color:var(--gold)">🍔 برا النظام: '+esc(d.out)+'</div>':'')+
+        (d.swaps?'<div class="note muted">🔄 '+esc(d.swaps)+'</div>':'')+'</div>';
+    }).join(""):'<div class="muted">لسه مفيش أيام.</div>')+'</div>';
+    $("#detail").innerHTML=h;
+  }).catch(function(){ $("#detail").innerHTML='<div class="card err">مش قادر أوصل للشيت</div>'; });
+}
+if(TOK&&API) loadList(); else show("login");
+})();
+</script>
+</body>
+</html>
