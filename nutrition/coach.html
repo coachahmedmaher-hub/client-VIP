@@ -158,12 +158,13 @@ function openClient(code){
     h+='<div class="card"><h2>'+T("wT")+'</h2>'+wChart(j.w)+'</div>';
     h+='<div class="card"><h2>'+T("dT")+'</h2>'+(D.length?D.slice().reverse().map(function(d){
       var E=(LANG==="en"&&d.en)||{}, dMiss=E.missed||d.missed, dPart=E.partial||d.partial, dSw=E.swaps||d.swaps, dDk=E.dk||d.dk, dNote=LANG==="ar"?(d.onoteAr||d.onote):d.onote;
-      var hasO=d.ok!==""&&d.ok!=null, TK=hasO?(+d.tot||0):d.k, P=hasO?Math.round((+d.p||0)+(+d.op||0)):d.p;
-      var offK=d.tk&&Math.abs(TK-d.tk)>d.tk*0.1, offP=d.tp&&P<d.tp*0.9;
+      var hasO=d.ok!==""&&d.ok!=null, TK=hasO?(+d.tot||0):d.k, P=hasO?Math.round((+d.p||0)+(+d.op||0)):d.p,
+        C=hasO?Math.round((+d.c||0)+(+d.oc||0)):d.c, F=hasO?Math.round((+d.f||0)+(+d.of||0)):d.f;
+      var offK=d.tk&&Math.abs(TK-d.tk)>d.tk*0.1, offP=d.tp&&P<d.tp*0.9, offC=d.tc&&Math.abs(C-d.tc)>d.tc*0.15, offF=d.tf&&Math.abs(F-d.tf)>d.tf*0.15;
       return '<div class="day"><div class="h"><b>'+esc(fmt(d.d))+(dDk&&dDk!=="all"?' <span class="muted">· '+esc(dDk)+'</span>':'')+'</b>'+adhTag(d.adh===""?null:d.adh)+'</div>'+
         '<div class="bar"><i style="width:'+(+d.adh||0)+'%"></i></div>'+
         '<div class="nums"><span>'+T("meals")+': '+pr(d.full,d.total)+(d.part?' (+'+d.part+' '+T("part")+')':'')+'</span><span>'+T("kcal")+': '+pr(TK,d.tk,offK?'off':'')+'</span>'+
-        '<span>'+T("pro")+': '+pr(P,d.tp,offP?'off':'')+'</span><span>'+T("carb")+': <b>'+num(d.c)+'</b></span><span>'+T("fat")+': <b>'+num(d.f)+'</b></span>'+(d.water!==""?'<span>💧 <b>'+d.water+'</b> '+T("L")+'</span>':'')+'</div>'+
+        '<span>'+T("pro")+': '+pr(P,d.tp,offP?'off':'')+'</span><span>'+T("carb")+': '+pr(C,d.tc,offC?'off':'')+'</span><span>'+T("fat")+': '+pr(F,d.tf,offF?'off':'')+'</span>'+(d.water!==""?'<span>💧 <b>'+d.water+'</b> '+T("L")+'</span>':'')+'</div>'+
         (dMiss?'<div class="note">'+T("missed")+': '+esc(dMiss)+'</div>':'')+
         (dPart?'<div class="note">◐ '+esc(dPart)+'</div>':'')+
         (d.out?'<div class="note" style="color:var(--gold)">'+T("out")+': '+esc(d.out)+'</div>'+
