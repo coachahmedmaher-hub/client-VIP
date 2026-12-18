@@ -157,19 +157,20 @@ function openClient(code){
       '<div class="stat"><b dir="ltr">'+(wd==null?'—':(wd>0?'+':'')+wd)+'</b><small>'+T("wch")+'</small></div></div></div>';
     h+='<div class="card"><h2>'+T("wT")+'</h2>'+wChart(j.w)+'</div>';
     h+='<div class="card"><h2>'+T("dT")+'</h2>'+(D.length?D.slice().reverse().map(function(d){
+      var E=(LANG==="en"&&d.en)||{}, dMiss=E.missed||d.missed, dPart=E.partial||d.partial, dSw=E.swaps||d.swaps, dDk=E.dk||d.dk, dNote=LANG==="ar"?(d.onoteAr||d.onote):d.onote;
       var hasO=d.ok!==""&&d.ok!=null, TK=hasO?(+d.tot||0):d.k, P=hasO?Math.round((+d.p||0)+(+d.op||0)):d.p;
       var offK=d.tk&&Math.abs(TK-d.tk)>d.tk*0.1, offP=d.tp&&P<d.tp*0.9;
-      return '<div class="day"><div class="h"><b>'+esc(fmt(d.d))+(d.dk&&d.dk!=="all"?' <span class="muted">· '+esc(d.dk)+'</span>':'')+'</b>'+adhTag(d.adh===""?null:d.adh)+'</div>'+
+      return '<div class="day"><div class="h"><b>'+esc(fmt(d.d))+(dDk&&dDk!=="all"?' <span class="muted">· '+esc(dDk)+'</span>':'')+'</b>'+adhTag(d.adh===""?null:d.adh)+'</div>'+
         '<div class="bar"><i style="width:'+(+d.adh||0)+'%"></i></div>'+
         '<div class="nums"><span>'+T("meals")+': '+pr(d.full,d.total)+(d.part?' (+'+d.part+' '+T("part")+')':'')+'</span><span>'+T("kcal")+': '+pr(TK,d.tk,offK?'off':'')+'</span>'+
         '<span>'+T("pro")+': '+pr(P,d.tp,offP?'off':'')+'</span><span>'+T("carb")+': <b>'+num(d.c)+'</b></span><span>'+T("fat")+': <b>'+num(d.f)+'</b></span>'+(d.water!==""?'<span>💧 <b>'+d.water+'</b> '+T("L")+'</span>':'')+'</div>'+
-        (d.missed?'<div class="note">'+T("missed")+': '+esc(d.missed)+'</div>':'')+
-        (d.partial?'<div class="note">◐ '+esc(d.partial)+'</div>':'')+
+        (dMiss?'<div class="note">'+T("missed")+': '+esc(dMiss)+'</div>':'')+
+        (dPart?'<div class="note">◐ '+esc(dPart)+'</div>':'')+
         (d.out?'<div class="note" style="color:var(--gold)">'+T("out")+': '+esc(d.out)+'</div>'+
-          (hasO?'<div class="note est" dir="ltr" style="text-align:'+(LANG==="ar"?"right":"left")+'">≈ '+d.ok+' kcal · P '+d.op+' · C '+d.oc+' · F '+d.of+(d.onote?'<br><span class="muted">'+esc(d.onote)+'</span>':'')+'</div>'+
+          (hasO?'<div class="note est" dir="ltr" style="text-align:'+(LANG==="ar"?"right":"left")+'">≈ '+d.ok+' kcal · P '+d.op+' · C '+d.oc+' · F '+d.of+(dNote?'<br><span class="muted" dir="auto">'+esc(dNote)+'</span>':'')+'</div>'+
             '<div class="note muted">'+T("tot")+' <bdi dir="ltr">'+num(d.k)+'</bdi> '+T("plus")+' <bdi dir="ltr">~'+d.ok+'</bdi> = <b><bdi dir="ltr">'+num(TK)+'</bdi></b> '+T("cal")+'</div>'
            :'<div class="note muted">'+T("noEst")+'</div>'):'')+
-        (d.swaps?'<div class="note muted">🔄 '+esc(d.swaps)+'</div>':'')+'</div>';
+        (dSw?'<div class="note muted">🔄 '+esc(dSw)+'</div>':'')+'</div>';
     }).join(""):'<div class="muted">'+T("noDays")+'</div>')+'</div>';
     $("#detail").innerHTML=h;
   }).catch(function(){ $("#detail").innerHTML='<div class="card err">'+T("noReach2")+'</div>'; });

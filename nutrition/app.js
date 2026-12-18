@@ -349,15 +349,21 @@ function flushQ(){
   }).catch(function(){ flushing=false; });   // offline: stays in the outbox and goes next time the site opens
 }
 window.addEventListener("online",flushQ);
-function arT(s){ var d=S.client0&&S.client0.i18n&&S.client0.i18n.ar; return (d&&d[s])||s; }   // the coach reads Arabic
-function arFood(id){ var f=F[id]; if(!f) return arT(id); var o=LANG; LANG="ar"; var n=FN(f); LANG=o; return n; }
+/* the coach dashboard shows each day in Arabic or English, so both are sent */
+function inL(s,l){ var d=S.client0&&S.client0.i18n&&S.client0.i18n[l]; return (d&&d[s])||s; }
+function foodL(id,l){ var f=F[id]; if(!f) return inL(id,l); var o=LANG; LANG=l; var n=FN(f); LANG=o; return n; }
+function dayText(x,l){
+  var D=(S.client0.days||{})[x.dk]||{}, mn=function(m){ var r=D.meals&&D.meals[m.mi]; return inL((r&&r.name)||m.n||"",l); };
+  var sep=l==="ar"?"، ":", ", missed=[], partial=[];
+  x.meals.forEach(function(m){ if(m.e===0.5) partial.push(mn(m)+(l==="ar"?" (ماتاكلش منها: ":" (not eaten: ")+(m.miss||[]).map(function(id){return foodL(id,l);}).join(sep)+")"); else if(m.e!==1) missed.push(mn(m)); });
+  return {dk:inL(D.label||x.dk,l),missed:missed.join(sep),partial:partial.join(" | "),
+    swaps:(x.sw||[]).map(function(p){return foodL(p[0],l)+(l==="ar"?" ← ":" → ")+foodL(p[1],l);}).join(sep)};
+}
 function dayPayload(x){
-  var D=(S.client0.days||{})[x.dk]||{}, mn=function(m){ var r=D.meals&&D.meals[m.mi]; return arT((r&&r.name)||m.n||""); };
-  var full=0, part=0, missed=[], partial=[];
-  x.meals.forEach(function(m){ if(m.e===1) full++; else if(m.e===0.5){ part++; partial.push(mn(m)+" (ماتاكلش منها: "+(m.miss||[]).map(arFood).join("، ")+")"); } else missed.push(mn(m)); });
-  return {action:"day",code:S.code,name:S.client0.name||"",d:x.d,dk:arT(D.label||x.dk),eat:x.eat,tg:x.tg,full:full,part:part,total:x.meals.length,
-    missed:missed.join("، "),partial:partial.join(" | "),water:x.w!=null?r1(x.w*0.25):"",out:x.out||"",
-    swaps:(x.sw||[]).map(function(p){return arFood(p[0])+" ← "+arFood(p[1]);}).join("، ")};
+  var full=0, part=0; x.meals.forEach(function(m){ if(m.e===1) full++; else if(m.e===0.5) part++; });
+  var A=dayText(x,"ar"), E=dayText(x,"en");
+  return {action:"day",code:S.code,name:S.client0.name||"",d:x.d,dk:A.dk,eat:x.eat,tg:x.tg,full:full,part:part,total:x.meals.length,
+    missed:A.missed,partial:A.partial,water:x.w!=null?r1(x.w*0.25):"",out:x.out||"",swaps:A.swaps,en:E};
 }
 function sendClosed(){ if(!API) return; Object.keys(S.closed).forEach(function(d){ var x=S.closed[d]; if(x&&!x.sent){ sendQ(dayPayload(x)); x.sent=1; } }); save(); }
 function sendWeight(kg,note){ if(API&&kg>=30&&kg<=300) sendQ({action:"weight",code:S.code,name:S.client0.name||"",d:today(),kg:kg,note:note||""}); }
