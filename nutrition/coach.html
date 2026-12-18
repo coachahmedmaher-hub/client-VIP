@@ -37,7 +37,7 @@ input{width:100%;background:var(--deep);color:var(--fg);border:1px solid var(--l
 .day .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
 .nums{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem;color:var(--sub);margin-top:4px}.nums b{color:var(--fg)}
 .off{color:var(--gold)!important}
-.note{font-size:.85rem;margin-top:4px}
+.note{font-size:.85rem;margin-top:4px}.note.est{color:var(--fg)}
 .chart svg{width:100%;height:auto;display:block}
 .hidden{display:none!important}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -95,7 +95,7 @@ function loadList(){
     if(lost(j)) return; if(!j.ok){ $("#list").innerHTML='<div class="card err">حصلت مشكلة</div>'; return; }
     DATA=j.clients;
     var L=DATA.slice().sort(function(a,b){ return (ago(b.lastDay)||0)-(ago(a.lastDay)||0); });
-    var h='<div class="muted" style="margin:8px 2px">الأيام بتتسجل لوحدها لما العميل يدوس «✅ تم اليوم». الأرقام آخر 7 أيام متسجلين. اللي مسجلش بقاله فترة بيظهر الأول.</div>';
+    var h='<div class="muted" style="margin:8px 2px">الأيام بتتسجل لوحدها لما العميل يدوس «✅ تم اليوم». الأرقام آخر 7 أيام متسجلين، والسعرات شاملة تقدير الأكل اللي برا النظام. اللي مسجلش بقاله فترة بيظهر الأول.</div>';
     if(!L.length) h+='<div class="card muted">لسه مفيش أي عميل سجل يوم.</div>';
     h+='<div class="grid">'+L.map(function(c){
       var a=ago(c.lastDay), late=a==null||a>=3, wd=(c.w0&&c.wl)?Math.round((c.wl.kg-c.w0.kg)*10)/10:null;
@@ -137,14 +137,18 @@ function openClient(code){
       '<div class="stat"><b dir="ltr">'+(wd==null?'—':(wd>0?'+':'')+wd)+'</b><small>تغيّر الوزن (كجم)</small></div></div></div>';
     h+='<div class="card"><h2>⚖️ الوزن</h2>'+wChart(j.w)+'</div>';
     h+='<div class="card"><h2>📅 الأيام</h2>'+(D.length?D.slice().reverse().map(function(d){
-      var offK=d.tk&&Math.abs(d.k-d.tk)>d.tk*0.1, offP=d.tp&&d.p<d.tp*0.9;
+      var hasO=d.ok!==""&&d.ok!=null, T=hasO?(+d.tot||0):d.k, P=hasO?Math.round((+d.p||0)+(+d.op||0)):d.p;
+      var offK=d.tk&&Math.abs(T-d.tk)>d.tk*0.1, offP=d.tp&&P<d.tp*0.9;
       return '<div class="day"><div class="h"><b>'+esc(fmt(d.d))+(d.dk&&d.dk!=="all"?' <span class="muted">· '+esc(d.dk)+'</span>':'')+'</b>'+adhTag(d.adh===""?null:d.adh)+'</div>'+
         '<div class="bar"><i style="width:'+(+d.adh||0)+'%"></i></div>'+
-        '<div class="nums"><span>الوجبات: '+pr(d.full,d.total)+(d.part?' (+'+d.part+' جزء)':'')+'</span><span>سعرات: '+pr(d.k,d.tk,offK?'off':'')+'</span>'+
-        '<span>بروتين: '+pr(d.p,d.tp,offP?'off':'')+'</span><span>كارب: <b>'+num(d.c)+'</b></span><span>دهون: <b>'+num(d.f)+'</b></span>'+(d.water!==""?'<span>💧 <b>'+d.water+'</b> لتر</span>':'')+'</div>'+
+        '<div class="nums"><span>الوجبات: '+pr(d.full,d.total)+(d.part?' (+'+d.part+' جزء)':'')+'</span><span>سعرات: '+pr(T,d.tk,offK?'off':'')+'</span>'+
+        '<span>بروتين: '+pr(P,d.tp,offP?'off':'')+'</span><span>كارب: <b>'+num(d.c)+'</b></span><span>دهون: <b>'+num(d.f)+'</b></span>'+(d.water!==""?'<span>💧 <b>'+d.water+'</b> لتر</span>':'')+'</div>'+
         (d.missed?'<div class="note">❌ ماكلش: '+esc(d.missed)+'</div>':'')+
         (d.partial?'<div class="note">◐ '+esc(d.partial)+'</div>':'')+
-        (d.out?'<div class="note" style="color:var(--gold)">🍔 برا النظام: '+esc(d.out)+'</div>':'')+
+        (d.out?'<div class="note" style="color:var(--gold)">🍔 برا النظام: '+esc(d.out)+'</div>'+
+          (hasO?'<div class="note est" dir="ltr" style="text-align:right">≈ '+d.ok+' kcal · P '+d.op+' · C '+d.oc+' · F '+d.of+(d.onote?'<br><span class="muted">'+esc(d.onote)+'</span>':'')+'</div>'+
+            '<div class="note muted">الإجمالي (الأكل برا بتقدير Gemini): من النظام <bdi dir="ltr">'+num(d.k)+'</bdi> + برا النظام <bdi dir="ltr">~'+d.ok+'</bdi> = <b><bdi dir="ltr">'+num(T)+'</bdi></b> سعر</div>'
+           :'<div class="note muted">لسه متحسبش تقدير للأكل ده.</div>'):'')+
         (d.swaps?'<div class="note muted">🔄 '+esc(d.swaps)+'</div>':'')+'</div>';
     }).join(""):'<div class="muted">لسه مفيش أيام.</div>')+'</div>';
     $("#detail").innerHTML=h;
