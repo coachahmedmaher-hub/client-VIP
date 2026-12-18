@@ -365,7 +365,8 @@ function dayPayload(x){
   return {action:"day",code:S.code,name:S.client0.name||"",d:x.d,dk:A.dk,eat:x.eat,tg:x.tg,full:full,part:part,total:x.meals.length,
     missed:A.missed,partial:A.partial,water:x.w!=null?r1(x.w*0.25):"",out:x.out||"",swaps:A.swaps,en:E};
 }
-function sendClosed(){ if(!API) return; Object.keys(S.closed).forEach(function(d){ var x=S.closed[d]; if(x&&!x.sent){ sendQ(dayPayload(x)); x.sent=1; } }); save(); }
+// sent=2: the day went with both Arabic and English text (days sent before that are sent once more, the sheet replaces the row)
+function sendClosed(){ if(!API) return; Object.keys(S.closed).forEach(function(d){ var x=S.closed[d]; if(x&&x.sent!==2){ sendQ(dayPayload(x)); x.sent=2; } }); save(); }
 function sendWeight(kg,note){ if(API&&kg>=30&&kg<=300) sendQ({action:"weight",code:S.code,name:S.client0.name||"",d:today(),kg:kg,note:note||""}); }
 function closeDay(){
   S.closed[today()]=snapDay(); sendClosed();
