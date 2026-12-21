@@ -100,11 +100,12 @@ function load(){var s=store(skey())||{};
   S.closed=s.closed||{}; S.reports=s.reports||[];
   var ck=Object.keys(S.closed).sort(); while(ck.length>21){delete S.closed[ck.shift()];}
   S.fix=s.fix||{};
-  if(S.code==="THUSHARA-R2W9PD" && !S.fix.sat1219 && S.closed["2026-12-20"] && !S.closed["2026-12-19"]){
-    var x=S.closed["2026-12-20"]; x.d="2026-12-19"; x.sent=0; S.closed["2026-12-19"]=x; delete S.closed["2026-12-20"];
-    if(S.log["2026-12-20"]){ S.log["2026-12-19"]=S.log["2026-12-20"]; delete S.log["2026-12-20"]; }
-    S.reports.forEach(function(r){ r.days.forEach(function(d){ if(d.d==="2026-12-20") d.d="2026-12-19"; }); });
-    S.fix.sat1219=1; save();
+  /* one-off fix for Thushara (21 Dec): Saturday's food was saved as Sunday, and Sunday's food as Monday — move each back one day */
+  if(S.code==="THUSHARA-R2W9PD" && today()<="2026-12-21" && !S.fix.shift1221){
+    var mv=function(a,b){ if(!S.closed[a]||S.closed[b]) return; var x=S.closed[a]; x.d=b; x.sent=0; S.closed[b]=x; delete S.closed[a];
+      if(S.log[a]){ S.log[b]=S.log[a]; delete S.log[a]; } S.reports.forEach(function(r){ r.days.forEach(function(d){ if(d.d===a) d.d=b; }); }); };
+    mv("2026-12-20","2026-12-19"); mv("2026-12-21","2026-12-20");
+    S.fix.shift1221=1; save();
   }
 }
 function dayLog(){var t=curDay(); if(!S.log[t]) S.log[t]={meals:{},water:0,supp:{}}; var L=S.log[t]; if(!L.part) L.part={}; return L;}
