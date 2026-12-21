@@ -379,7 +379,22 @@ function dayPayload(x){
 }
 // sent=2: the day went with both Arabic and English text (days sent before that are sent once more, the sheet replaces the row)
 function sendClosed(){ if(!API) return; Object.keys(S.closed).forEach(function(d){ var x=S.closed[d]; if(x&&x.sent!==2){ sendQ(dayPayload(x)); x.sent=2; } }); save(); }
-function sendWeight(kg,note){ if(API&&kg>=30&&kg<=300) sendQ({action:"weight",code:S.code,name:S.client0.name||"",d:today(),kg:kg,note:note||""}); }
+function sendWeight(kg,note,d){ if(API&&kg>=30&&kg<=300) sendQ({action:"weight",code:S.code,name:S.client0.name||"",d:d||today(),kg:kg,note:note||""}); }
+/* wide "today's weight" box at the top of each day — clients forget to weigh in */
+function wtOf(d){ var x=(S.fu.w||[]).filter(function(w){return w.d===d;})[0]; return x?x.v:null; }
+function weighHtml(){
+  var cd=curDay(), Y=cd!==today(), v=wtOf(cd), ed=S._wEdit===cd||v==null;
+  return '<div class="card wtcard'+(v!=null&&!ed?' done':'')+'"><div class="wtrow"><b class="wtt">'+T(Y?"wtY":"wtT")+'</b>'+
+    (ed ? '<div class="wtin"><input type="number" id="wtKg" step="0.1" min="30" max="300" inputmode="decimal" placeholder="'+T("wtPh")+'" value="'+(v!=null?v:"")+'"><button type="button" class="btn daybtn" id="wtSave">'+T("wtSave")+'</button></div>'
+        : '<div class="wtin"><span class="wtv"><bdi dir="ltr">'+v+'</bdi> '+T("wtKg")+' ✔</span><button type="button" class="eat" id="wtEdit">'+T("wtEdit")+'</button></div>')+
+    '</div>'+(ed?'<div class="muted wth">'+T("wtHint")+'</div>':'')+'</div>';
+}
+function saveWeigh(){
+  var i=$("#wtKg"), kg=Math.round(parseFloat(String(i.value).replace(",","."))*10)/10;
+  if(!(kg>=30&&kg<=300)){ i.focus(); i.classList.add("bad"); return; }
+  var cd=curDay(); S.fu.w=(S.fu.w||[]).filter(function(x){return x.d!==cd;}); S.fu.w.push({d:cd,v:kg});
+  S.fu.w.sort(function(a,b){return a.d<b.d?-1:1;}); S.fu.w=S.fu.w.slice(-60); S._wEdit=null; save(); sendWeight(kg,"",cd); renderPlan();
+}
 function closeDay(){
   S.closed[curDay()]=snapDay(); sendClosed();
   var pend=pendingDays();
@@ -475,7 +490,7 @@ function setDay(which){
   renderApp();
 }
 function renderPlan(){
-  var p=dayPlan(), log=dayLog(), h=dayPickHtml();
+  var p=dayPlan(), log=dayLog(), h=dayPickHtml()+weighHtml();
   if(S.client.editable) h+='<div class="muted" style="margin:4px 2px 0">'+T("editHint")+'</div>';
   h+='<div class="muted" style="margin:4px 2px 0">'+T("spoonHint")+'</div>';
   (p.meals||[]).forEach(function(m,mi){
@@ -503,6 +518,8 @@ function renderPlan(){
   if(S._rep!=null&&S.reports[S._rep]) h=repHtml(S._rep)+h;
   var el=$("#t-plan"); el.innerHTML=h;
   $$("[data-closeday]",el).forEach(function(b){b.onclick=closeDay;});
+  if($("#wtSave")){ $("#wtSave").onclick=saveWeigh; $("#wtKg").onkeydown=function(e){ if(e.key==="Enter") saveWeigh(); }; }
+  if($("#wtEdit")) $("#wtEdit").onclick=function(){ S._wEdit=curDay(); renderPlan(); setTimeout(function(){ var i=$("#wtKg"); if(i){ i.focus(); i.select(); } },30); };
   $$("[data-day]",el).forEach(function(b){b.onclick=function(){ setDay(b.dataset.day); window.scrollTo({top:$("#t-plan").offsetTop-10,behavior:"smooth"}); };});
   $$("[data-reopen]",el).forEach(function(b){b.onclick=function(){ var cd=curDay(), used=pendingDays().indexOf(cd)>-1; if(used){delete S.closed[cd]; save(); renderPlan(); renderTotals();} };});
   $$("[data-repview]",el).forEach(function(b){b.onclick=function(){S._rep=S.reports.length-1; renderPlan(); window.scrollTo({top:$("#t-plan").offsetTop-10,behavior:"smooth"});};});

@@ -47,6 +47,11 @@ input{width:100%;background:var(--deep);color:var(--fg);border:1px solid var(--l
 .chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.76rem;font-weight:800}
 .tbl tr.avg td{color:var(--sub);font-weight:700}.tbl td.off{color:var(--gold)}.tbl td.lo{color:var(--red)}
 h3.sub{font-size:.95rem;margin:16px 0 6px}
+.score{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ring{--p:0;--c:#3fcf7f;width:104px;height:104px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--deep) 0);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--surface)}
+.ring b,.ring small{position:relative}.ring b{font-size:1.9rem;line-height:1}.ring small{color:var(--sub);font-size:.72rem}
+details.how{margin-top:8px}details.how summary{cursor:pointer;color:var(--sub);font-size:.85rem}
 @media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
@@ -78,13 +83,13 @@ var LG={
   adh:"التزام",loading:"بيحمّل...",err:"حصلت مشكلة",intro:"الأيام بتتسجل لوحدها لما العميل يدوس «✅ تم اليوم». الأرقام آخر 7 أيام متسجلين، والسعرات شاملة تقدير الأكل اللي برا النظام. اللي مسجلش بقاله فترة بيظهر الأول.",
   none:"لسه مفيش أي عميل سجل يوم.",last:"آخر تسجيل",avgK:"متوسط السعرات / الهدف",avgP:"متوسط البروتين / الهدف",g:"جم",kg:"كجم",weight:"الوزن",outs:"أكل برا النظام",days:"يوم",
   oneW:"وزن واحد بس متسجل",noW:"لسه مفيش وزن متسجل.",logged:"يوم متسجل",adh7:"الالتزام (آخر 7)",avgK2:"متوسط السعرات",avgP2:"متوسط البروتين",target:"الهدف",wch:"تغيّر الوزن (كجم)",wT:"⚖️ الوزن",dT:"📅 الأيام",
-  meals:"الوجبات",part:"جزء",kcal:"سعرات",pro:"بروتين",carb:"كارب",fat:"دهون",L:"لتر",missed:"❌ ماكلش",out:"🍔 برا النظام",tot:"الإجمالي (الأكل برا بتقدير Gemini): من النظام",plus:"+ برا النظام",cal:"سعر",noEst:"لسه متحسبش تقدير للأكل ده.",noDays:"لسه مفيش أيام.",loc:"ar-EG",wkT:"📊 الملخص الأسبوعي",wkN:"الأسبوع {n}",wkLogged:"{n} من 7 أيام متسجلين",wkTot:"المجموع على الأسبوع",item:"",got:"أخدت",goal:"الهدف",diff:"الفرق",water:"المية",under:"ناقص",over:"زيادة",onT:"مظبوط",enough:"كفاية",wkNote:"السعرات والماكروز شاملة تقدير Gemini للأكل اللي برا النظام. الهدف = هدف اليوم × الأيام المتسجلة.",wkNoEst:"⚠️ {n} يوم فيه أكل برا لسه متحسبش، فالأرقام ممكن تكون أقل من الحقيقة.",wkVs:"مقارنة بالأسبوع اللي فاته (متوسط اليوم)",wkDays:"الأيام جنب بعض",day:"اليوم",adhS:"التزام",avgRow:"المتوسط",perDay:"في اليوم",hi:"أعلى يوم سعرات",lo:"أقل يوم سعرات",prevW:"اللي فات",thisW:"ده",chg:"التغيير",noTgt:"مفيش هدف"},
+  meals:"الوجبات",part:"جزء",kcal:"سعرات",pro:"بروتين",carb:"كارب",fat:"دهون",L:"لتر",missed:"❌ ماكلش",out:"🍔 برا النظام",tot:"الإجمالي (الأكل برا بتقدير Gemini): من النظام",plus:"+ برا النظام",cal:"سعر",noEst:"لسه متحسبش تقدير للأكل ده.",noDays:"لسه مفيش أيام.",loc:"ar-EG",wkT:"📊 الملخص الأسبوعي",wkN:"الأسبوع {n}",wkLogged:"{n} من 7 أيام متسجلين",wkTot:"المجموع على الأسبوع",item:"",got:"أخدت",goal:"الهدف",diff:"الفرق",water:"المية",under:"ناقص",over:"زيادة",onT:"مظبوط",enough:"كفاية",wkNote:"السعرات والماكروز شاملة تقدير Gemini للأكل اللي برا النظام. الهدف = هدف اليوم × الأيام المتسجلة.",wkNoEst:"⚠️ {n} يوم فيه أكل برا لسه متحسبش، فالأرقام ممكن تكون أقل من الحقيقة.",wkVs:"مقارنة بالأسبوع اللي فاته (متوسط اليوم)",wkDays:"الأيام جنب بعض",day:"اليوم",adhS:"التزام",avgRow:"المتوسط",perDay:"في اليوم",hi:"أعلى يوم سعرات",lo:"أقل يوم سعرات",prevW:"اللي فات",thisW:"ده",chg:"التغيير",noTgt:"مفيش هدف",scT:"🏆 سكور الأسبوع",scOf:"من 100",g1:"ممتاز 🔥",g2:"كويس جدًا 👏",g3:"كويس — محتاج شوية تظبيط",g4:"ضعيف — محتاج متابعة",scHow:"إزاي اتحسب",cAdh:"الالتزام بالوجبات",cK:"السعرات قريبة من الهدف",cP:"البروتين",cCF:"الكارب والدهون",cW:"المية",cLog:"التسجيل كل يوم",scLow:"أكتر حاجة نزّلت السكور",wkW:"الوزن",wkWch:"تغيّر الوزن في الأسبوع"},
  en:{title:"Nutrition follow-up",coach:"Coach Ahmed Maher",back:"← All clients",refresh:"🔄 Refresh",logout:"Log out",login:"Coach login",enter:"Log in",pw:"Password",other:"العربية",
   never:"no days yet",today:"today",yday:"yesterday",d2:"2 days ago",dn:"{n} days ago",expired:"Session expired — log in again",noApi:"The sheet link isn't set in data/api.js yet",wrong:"Wrong password",noReach:"Can't reach the sheet — check the link and the deployment",noReach2:"Can't reach the sheet",
   adh:"Adherence",loading:"Loading...",err:"Something went wrong",intro:"Days are saved automatically when the client taps “✅ Finish today”. Figures are the last 7 logged days; calories include the estimate for food outside the plan. Clients who haven't logged for a while come first.",
   none:"No client has logged a day yet.",last:"Last logged",avgK:"Avg calories / target",avgP:"Avg protein / target",g:"g",kg:"kg",weight:"Weight",outs:"Outside the plan",days:"days",
   oneW:"Only one weight logged",noW:"No weight logged yet.",logged:"days logged",adh7:"Adherence (last 7)",avgK2:"Avg calories",avgP2:"Avg protein",target:"target",wch:"Weight change (kg)",wT:"⚖️ Weight",dT:"📅 Days",
-  meals:"Meals",part:"partly",kcal:"Calories",pro:"Protein",carb:"Carbs",fat:"Fat",L:"L",missed:"❌ Not eaten",out:"🍔 Outside the plan",tot:"Day total (outside food estimated by Gemini): plan",plus:"+ outside",cal:"kcal",noEst:"No estimate for this food yet.",noDays:"No days yet.",loc:"en-GB",wkT:"📊 Weekly summary",wkN:"Week {n}",wkLogged:"{n} of 7 days logged",wkTot:"Week totals",item:"",got:"Eaten",goal:"Target",diff:"Difference",water:"Water",under:"Under",over:"Over",onT:"On target",enough:"Enough",wkNote:"Calories and macros include Gemini's estimate for food outside the plan. Target = daily target × days logged.",wkNoEst:"⚠️ {n} day(s) have outside food not estimated yet, so totals may be low.",wkVs:"Compared with the previous week (daily average)",wkDays:"Day by day",day:"Day",adhS:"Adherence",avgRow:"Average",perDay:"per day",hi:"Highest-calorie day",lo:"Lowest-calorie day",prevW:"Previous",thisW:"This week",chg:"Change",noTgt:"no target"}};
+  meals:"Meals",part:"partly",kcal:"Calories",pro:"Protein",carb:"Carbs",fat:"Fat",L:"L",missed:"❌ Not eaten",out:"🍔 Outside the plan",tot:"Day total (outside food estimated by Gemini): plan",plus:"+ outside",cal:"kcal",noEst:"No estimate for this food yet.",noDays:"No days yet.",loc:"en-GB",wkT:"📊 Weekly summary",wkN:"Week {n}",wkLogged:"{n} of 7 days logged",wkTot:"Week totals",item:"",got:"Eaten",goal:"Target",diff:"Difference",water:"Water",under:"Under",over:"Over",onT:"On target",enough:"Enough",wkNote:"Calories and macros include Gemini's estimate for food outside the plan. Target = daily target × days logged.",wkNoEst:"⚠️ {n} day(s) have outside food not estimated yet, so totals may be low.",wkVs:"Compared with the previous week (daily average)",wkDays:"Day by day",day:"Day",adhS:"Adherence",avgRow:"Average",perDay:"per day",hi:"Highest-calorie day",lo:"Lowest-calorie day",prevW:"Previous",thisW:"This week",chg:"Change",noTgt:"no target",scT:"🏆 Week score",scOf:"out of 100",g1:"Excellent 🔥",g2:"Very good 👏",g3:"Good — needs some tuning",g4:"Weak — needs follow-up",scHow:"How it's scored",cAdh:"Meal adherence",cK:"Calories close to target",cP:"Protein",cCF:"Carbs & fat",cW:"Water",cLog:"Logging every day",scLow:"What pulled the score down most",wkW:"Weight",wkWch:"Weight change this week"}};
 function T(k,v){ var s=LG[LANG][k]; if(s==null) s=LG.ar[k]; if(s==null) s=k; if(v) for(var x in v) s=s.replace("{"+x+"}",v[x]); return s; }
 function applyLang(){
   document.documentElement.lang=LANG; document.documentElement.dir=LANG==="ar"?"rtl":"ltr"; document.title=T("title")+" — "+T("coach");
@@ -201,7 +206,7 @@ function totRow(lbl,v,t,u,tol,kind){
   return '<tr><td>'+lbl+(u?' <small class="muted">('+u+')</small>':'')+'<br>'+chip(v,t,tol,kind)+'</td><td class="n"><b>'+Math.round(v).toLocaleString("en")+'</b></td><td class="n">'+(t?Math.round(t).toLocaleString("en"):'—')+'</td>'+
     '<td class="n">'+(t?sgn(d)+'<br><small>'+sgn(pc)+'%</small>':'—')+'</td></tr>';
 }
-function weekHtml(D,p,sel){
+function weekHtml(D,p,sel,WT){
   var W=weeksOf(D); if(!W.length) return "";
   if(sel==null||!W[sel]) sel=W.length-1;
   var w=W[sel], s=sumW(w), wg=waterGoal(p), g=T("g");
@@ -227,16 +232,45 @@ function weekHtml(D,p,sel){
       (q.an&&s.an?line(T("adhS")+' %',q.adh/q.an,s.adh/s.an,'%',0,true):'')+'</table></div>';
   }
   // day by day
-  var V=w.days.map(function(d){return {d:d,v:dayVals(d)};});
+  var V=w.days.map(function(d){return {d:d,v:dayVals(d)};}), wOf={}; (WT||[]).forEach(function(x){ wOf[x.d]=x.kg; });
+  var wIn=(WT||[]).filter(function(x){return x.d>=w.from&&x.d<=w.to;});
+  if(wIn.length>1){ var wc=r1(wIn[wIn.length-1].kg-wIn[0].kg); h+='<div class="nums" style="margin:8px 0 0"><span>⚖️ '+T("wkWch")+': <b dir="ltr">'+(wc>0?'+':'')+wc+' '+T("kg")+'</b> <bdi dir="ltr">('+wIn[0].kg+' → '+wIn[wIn.length-1].kg+')</bdi></span></div>'; }
   h+='<h3 class="sub">'+T("wkDays")+'</h3>'+kChart(V,wg);
   var cell=function(v,t,tol,kind){ var c=!t?'':(v<t*(1-tol)?'lo':(v>t*(1+tol)&&kind!=="p"?'off':'')); return '<td class="n '+c+'">'+Math.round(v)+'</td>'; };
-  h+='<div class="scroll"><table class="tbl"><tr><th>'+T("day")+'</th><th class="n">'+T("kcal")+'</th><th class="n">'+T("pro")+'</th><th class="n">'+T("carb")+'</th><th class="n">'+T("fat")+'</th><th class="n">💧</th><th class="n">'+T("adhS")+'</th></tr>'+
+  h+='<div class="scroll"><table class="tbl"><tr><th>'+T("day")+'</th><th class="n">'+T("kcal")+'</th><th class="n">'+T("pro")+'</th><th class="n">'+T("carb")+'</th><th class="n">'+T("fat")+'</th><th class="n">💧</th><th class="n">'+T("adhS")+'</th><th class="n">⚖️</th></tr>'+
     V.map(function(x){var v=x.v; return '<tr><td>'+esc(fmt(x.d.d))+(v.noEst?' ⚠️':'')+'</td>'+cell(v.k,v.tk,0.1)+cell(v.p,v.tp,0.1,"p")+cell(v.c,v.tc,0.15)+cell(v.f,v.tf,0.15)+
-      '<td class="n'+(wg&&v.w!=null&&v.w<wg.lo*0.95?' lo':'')+'">'+(v.w==null?'—':r1(v.w))+'</td><td class="n">'+(v.adh==null?'—':v.adh+'%')+'</td></tr>';}).join("")+
-    '<tr class="avg"><td>'+T("avgRow")+'</td><td class="n">'+Math.round(s.k/s.n)+(s.n&&s.tk?' <small>/ '+Math.round(s.tk/s.n)+'</small>':'')+'</td><td class="n">'+Math.round(s.p/s.n)+'</td><td class="n">'+Math.round(s.c/s.n)+'</td><td class="n">'+Math.round(s.f/s.n)+'</td><td class="n">'+(s.wn?r1(s.w/s.wn):'—')+'</td><td class="n">'+(s.an?Math.round(s.adh/s.an)+'%':'—')+'</td></tr></table></div>';
+      '<td class="n'+(wg&&v.w!=null&&v.w<wg.lo*0.95?' lo':'')+'">'+(v.w==null?'—':r1(v.w))+'</td><td class="n">'+(v.adh==null?'—':v.adh+'%')+'</td><td class="n">'+(wOf[x.d.d]!=null?wOf[x.d.d]:'—')+'</td></tr>';}).join("")+
+    '<tr class="avg"><td>'+T("avgRow")+'</td><td class="n">'+Math.round(s.k/s.n)+(s.n&&s.tk?' <small>/ '+Math.round(s.tk/s.n)+'</small>':'')+'</td><td class="n">'+Math.round(s.p/s.n)+'</td><td class="n">'+Math.round(s.c/s.n)+'</td><td class="n">'+Math.round(s.f/s.n)+'</td><td class="n">'+(s.wn?r1(s.w/s.wn):'—')+'</td><td class="n">'+(s.an?Math.round(s.adh/s.an)+'%':'—')+'</td><td></td></tr></table></div>';
   var srt=V.slice().sort(function(a,b){return b.v.k-a.v.k;});
   if(V.length>1) h+='<div class="nums" style="margin-top:8px"><span>⬆️ '+T("hi")+': <b>'+esc(fmt(srt[0].d.d))+'</b> (<bdi dir="ltr">'+Math.round(srt[0].v.k)+'</bdi>)</span><span>⬇️ '+T("lo")+': <b>'+esc(fmt(srt[srt.length-1].d.d))+'</b> (<bdi dir="ltr">'+Math.round(srt[srt.length-1].v.k)+'</bdi>)</span></div>';
+  h+=scoreHtml(w,wg);
   return h+'</div>';
+}
+/* week score out of 100 — each part scores 0..1 per day, weighted; parts with no target are left out */
+function weekScore(w,wg){
+  var V=w.days.map(dayVals), n=V.length; if(!n) return null;
+  var avg=function(f){ var a=V.map(f).filter(function(x){return x!=null;}); return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null; };
+  var near=function(v,t,band){ return t?Math.max(0,1-Math.abs(v-t)/t/band):null; };   // 1 on target → 0 at ±band
+  var elapsed=Math.min(7,Math.floor((new Date(today()+"T00:00:00")-new Date(w.from+"T00:00:00"))/864e5)+1);
+  var C=[
+    {k:"cAdh",w:30,v:avg(function(x){return x.adh==null?null:x.adh/100;})},
+    {k:"cK",w:25,v:avg(function(x){return near(x.k,x.tk,0.35);})},
+    {k:"cP",w:15,v:avg(function(x){return x.tp?Math.max(0,Math.min(1,(x.p/x.tp-0.5)/0.4)):null;})},   // full marks from 90% of target
+    {k:"cCF",w:10,v:avg(function(x){ var a=near(x.c,x.tc,0.45), b=near(x.f,x.tf,0.45); return a==null&&b==null?null:((a==null?b:a)+(b==null?a:b))/2; })},
+    {k:"cW",w:10,v:wg?avg(function(x){return x.w==null?null:Math.min(1,x.w/wg.lo);}):null},
+    {k:"cLog",w:10,v:Math.min(1,n/Math.max(1,elapsed))}];
+  var use=C.filter(function(c){return c.v!=null;}), tw=use.reduce(function(s,c){return s+c.w;},0);
+  var sc=Math.round(use.reduce(function(s,c){return s+c.w*c.v;},0)/tw*100);
+  use.forEach(function(c){ c.pts=Math.round(c.w*c.v*100/tw); c.max=Math.round(c.w*100/tw); c.lost=c.max-c.pts; });
+  return {sc:sc,parts:use};
+}
+function scoreHtml(w,wg){
+  var r=weekScore(w,wg); if(!r) return "";
+  var g=r.sc>=85?["g1","ok","#3fcf7f"]:r.sc>=70?["g2","ok","#3fcf7f"]:r.sc>=55?["g3","warn","#f2c36b"]:["g4","bad","#ff6b6b"];
+  var low=r.parts.slice().sort(function(a,b){return b.lost-a.lost;}).filter(function(c){return c.lost>=3;}).slice(0,2);
+  return '<h3 class="sub">'+T("scT")+'</h3><div class="score"><div class="ring" style="--p:'+r.sc+';--c:'+g[2]+'"><b>'+r.sc+'</b><small>'+T("scOf")+'</small></div>'+
+    '<div><span class="chip '+g[1]+'" style="font-size:.9rem">'+T(g[0])+'</span>'+(low.length?'<div class="muted" style="margin-top:6px;font-size:.85rem">'+T("scLow")+': <b style="color:var(--fg)">'+low.map(function(c){return T(c.k);}).join(LANG==="ar"?"، ":", ")+'</b></div>':'')+'</div></div>'+
+    '<details class="how"><summary>'+T("scHow")+'</summary><table class="tbl">'+r.parts.map(function(c){return '<tr><td>'+T(c.k)+'</td><td class="n"><b>'+c.pts+'</b> / '+c.max+'</td><td style="width:40%"><div class="bar"><i style="width:'+(c.max?c.pts/c.max*100:0)+'%"></i></div></td></tr>';}).join("")+'</table></details>';
 }
 function kChart(V,wg){   // daily calories as bars, the daily target as a dashed line
   var n=V.length, Wd=600, H=190, P=30, top=Math.max.apply(0,V.map(function(x){return Math.max(x.v.k,x.v.tk);}))*1.12||1;
@@ -266,7 +300,7 @@ function openClient(code){
       '<div class="stat"><b>'+(last7.length?Math.round(last7.reduce(function(s,d){return s+(+d.p||0)+(+d.op||0);},0)/last7.length):"—")+'</b><small>'+T("avgP2")+(c.tp?' ('+T("target")+' '+c.tp+')':'')+'</small></div>'+
       '<div class="stat"><b dir="ltr">'+(wd==null?'—':(wd>0?'+':'')+wd)+'</b><small>'+T("wch")+'</small></div></div></div>';
     if(LAST!==code){ WSEL=null; LAST=code; }
-    h+=weekHtml(D,P,WSEL);
+    h+=weekHtml(D,P,WSEL,j.w);
     h+='<div class="card"><h2>'+T("wT")+'</h2>'+wChart(j.w)+'</div>';
     h+='<div class="card"><h2>'+T("dT")+'</h2>'+(D.length?D.slice().reverse().map(function(d){
       var E=(LANG==="en"&&d.en)||{}, dMiss=E.missed||d.missed, dPart=E.partial||d.partial, dSw=E.swaps||d.swaps, dDk=E.dk||d.dk, dNote=LANG==="ar"?(d.onoteAr||d.onote):d.onote;
@@ -286,7 +320,7 @@ function openClient(code){
         (dSw?'<div class="note muted">🔄 '+esc(dSw)+'</div>':'')+'</div>';
     }).join(""):'<div class="muted">'+T("noDays")+'</div>')+'</div>';
     $("#detail").innerHTML=h;
-    var wire=function(){ Array.prototype.forEach.call(document.querySelectorAll("[data-wk]"),function(b){ b.onclick=function(){ WSEL=+b.dataset.wk; var c=document.getElementById("wkCard"); c.outerHTML=weekHtml(D,P,WSEL); wire(); }; }); };
+    var wire=function(){ Array.prototype.forEach.call(document.querySelectorAll("[data-wk]"),function(b){ b.onclick=function(){ WSEL=+b.dataset.wk; var c=document.getElementById("wkCard"); c.outerHTML=weekHtml(D,P,WSEL,j.w); wire(); }; }); };
     wire();
   }).catch(function(){ $("#detail").innerHTML='<div class="card err">'+T("noReach2")+'</div>'; });
 }
