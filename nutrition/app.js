@@ -37,7 +37,11 @@ function num(v){var n=parseFloat(String(v).replace(",","."));return isFinite(n)&
 function roundG(g){ if(g>=50) return Math.round(g/5)*5; if(g>=10) return Math.round(g); return Math.round(g*2)/2; }
 function store(k,v){try{ if(v===undefined){var s=localStorage.getItem(k);return s?JSON.parse(s):null;} localStorage.setItem(k,JSON.stringify(v)); }catch(e){return null;}}
 function pad(n){return (n<10?"0":"")+n;}
-function today(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function today(){return ymd(new Date());}
+function yesterday(){var d=new Date(); d.setDate(d.getDate()-1); return ymd(d);}
+/* the day being filled in: today, or yesterday (a day can be filled in or fixed until the end of the next day) */
+function curDay(){ return S.day===yesterday()?S.day:today(); }
 function unit(f){return f.u==="ml"?T("uMl"):T("uG");}
 function mac(f,g){return {k:f.k*g/100,p:f.p*g/100,c:f.c*g/100,f:f.f*g/100};}
 var KEY={p:"p",c:"c",f:"f",k:"k"};
@@ -89,21 +93,28 @@ function openVault(code){
 var S={gender:null,code:null,client:null,dayType:"train",swaps:{},grams:{},manual:{},labels:{},opt:{},log:{},fu:{},closed:{},reports:[],tab:"plan"};
 var EXCL={};
 function skey(){return "amn:"+S.code;}
-function save(){store(skey(),{dayType:S.dayType,swaps:S.swaps,grams:S.grams,manual:S.manual,labels:S.labels,opt:S.opt,log:S.log,fu:S.fu,closed:S.closed,reports:S.reports});}
+function save(){store(skey(),{dayType:S.dayType,swaps:S.swaps,grams:S.grams,manual:S.manual,labels:S.labels,opt:S.opt,log:S.log,fu:S.fu,closed:S.closed,reports:S.reports,fix:S.fix||{}});}
 function load(){var s=store(skey())||{};
   S.dayType=s.dayType||"train"; S.swaps=s.swaps||{}; S.grams=s.grams||{}; S.manual=s.manual||{}; S.labels=s.labels||{}; S.opt=s.opt||{}; S.log=s.log||{}; S.fu=s.fu||{};
   var keys=Object.keys(S.log).sort(); while(keys.length>14){delete S.log[keys.shift()];}
   S.closed=s.closed||{}; S.reports=s.reports||[];
   var ck=Object.keys(S.closed).sort(); while(ck.length>21){delete S.closed[ck.shift()];}
+  S.fix=s.fix||{};
+  if(S.code==="THUSHARA-R2W9PD" && !S.fix.sat1219 && S.closed["2026-12-20"] && !S.closed["2026-12-19"]){
+    var x=S.closed["2026-12-20"]; x.d="2026-12-19"; x.sent=0; S.closed["2026-12-19"]=x; delete S.closed["2026-12-20"];
+    if(S.log["2026-12-20"]){ S.log["2026-12-19"]=S.log["2026-12-20"]; delete S.log["2026-12-20"]; }
+    S.reports.forEach(function(r){ r.days.forEach(function(d){ if(d.d==="2026-12-20") d.d="2026-12-19"; }); });
+    S.fix.sat1219=1; save();
+  }
 }
-function dayLog(){var t=today(); if(!S.log[t]) S.log[t]={meals:{},water:0,supp:{}}; var L=S.log[t]; if(!L.part) L.part={}; return L;}
+function dayLog(){var t=curDay(); if(!S.log[t]) S.log[t]={meals:{},water:0,supp:{}}; var L=S.log[t]; if(!L.part) L.part={}; return L;}
 /* a meal is eaten fully (meals[k]=1) or partly (part[k]={v:variant,i:{itemIndex:1}}) */
 function mKey(mi){return S.dayType+":"+mi;}
 function partOf(mi){ var pt=dayLog().part[mKey(mi)], m=dayPlan().meals[mi]; if(!pt) return null; if(m&&m.vi!=null&&pt.v!==m.vi) return null; return pt.i||{}; }
 function mealState(mi){ if(dayLog().meals[mKey(mi)]) return "all"; var p=partOf(mi); return p&&Object.keys(p).length?"part":"none"; }
 function itemEaten(mi,ii){ var st=mealState(mi); if(st==="all") return true; if(st==="part") return !!partOf(mi)[ii]; return false; }
 function rawDay(){var d=S.client.days||{}; return d[S.dayType]||d.train||d[Object.keys(d)[0]];}
-function varSel(mi){var v=bucket(S.opt)["v"+mi]; return v==null?0:+v;}
+function varSel(mi){var L=S.log[curDay()], d=L&&L.vs&&L.vs["v"+mi]; if(d!=null) return +d; var v=bucket(S.opt)["v"+mi]; return v==null?0:+v;}   // the option chosen on that day
 function dayPlan(){   // a meal can offer variants (breakfast A / B): the chosen one becomes the meal's items
   var p=rawDay(); if(!(p.meals||[]).some(function(m){return m.variants;})) return p;
   var o={}; for(var k in p) o[k]=p[k];
@@ -333,7 +344,7 @@ function snapDay(){   // what the client actually did today, saved when they tap
       else if(st==="part") miss.push(e.f?e.f.id:(it.name||""));});
     var row={mi:mi,n:m.name,e:st==="all"?1:(st==="part"?0.5:0)}; if(miss.length) row.miss=miss; meals.push(row);
   });
-  return {d:today(),dk:S.dayType,eat:{k:r0(eat.k),p:r0(eat.p),c:r0(eat.c),f:r0(eat.f)},tg:TG?{k:TG.k,p:TG.p,c:TG.c,f:TG.f}:null,meals:meals,sw:sw,out:(log.out||"").trim()||null,w:S.client.water?r1((log.water||0)*(S.client.water.ml||500)/250):(S.client.water_cups?(log.water||0):null)};
+  return {d:curDay(),dk:S.dayType,eat:{k:r0(eat.k),p:r0(eat.p),c:r0(eat.c),f:r0(eat.f)},tg:TG?{k:TG.k,p:TG.p,c:TG.c,f:TG.f}:null,meals:meals,sw:sw,out:(log.out||"").trim()||null,w:S.client.water?r1((log.water||0)*(S.client.water.ml||500)/250):(S.client.water_cups?(log.water||0):null)};
 }
 function pendingDays(){ var used={}; S.reports.forEach(function(r){r.days.forEach(function(x){used[x.d]=1;});}); return Object.keys(S.closed).sort().filter(function(d){return !used[d];}); }
 /* ---------- coach follow-up sheet: finished days + weights go to the coach's Google Sheet ---------- */
@@ -369,7 +380,7 @@ function dayPayload(x){
 function sendClosed(){ if(!API) return; Object.keys(S.closed).forEach(function(d){ var x=S.closed[d]; if(x&&x.sent!==2){ sendQ(dayPayload(x)); x.sent=2; } }); save(); }
 function sendWeight(kg,note){ if(API&&kg>=30&&kg<=300) sendQ({action:"weight",code:S.code,name:S.client0.name||"",d:today(),kg:kg,note:note||""}); }
 function closeDay(){
-  S.closed[today()]=snapDay(); sendClosed();
+  S.closed[curDay()]=snapDay(); sendClosed();
   var pend=pendingDays();
   if(pend.length>=7){
     var days=pend.slice(0,7).map(function(d){return S.closed[d];});
@@ -441,17 +452,29 @@ function repHtml(i){
     '<a class="btn wa-send" target="_blank" rel="noopener" href="https://wa.me/'+WA+'?text='+encodeURIComponent(repText(st))+'">'+T("repSend")+'</a></div>';
 }
 function dayCardHtml(){
-  var done=!!S.closed[today()], n=pendingDays().length;
+  var cd=curDay(), Y=cd!==today(), done=!!S.closed[cd], n=pendingDays().length;
   var h='<div class="card outcard"><h3>'+T("outT")+'</h3><textarea id="outTx" rows="2" maxlength="300" placeholder="'+esc(T("outPh"))+'"'+(done?' disabled':'')+'>'+esc(dayLog().out||"")+'</textarea><div class="muted" style="font-size:.78rem;margin-top:4px">'+T("outNote")+'</div></div>';
-  h+='<div class="card daycard"><div class="meal-head"><h3>'+(done?T("daySaved"):T("dayDoneT"))+'</h3><span class="meal-kcal">'+T("weekProg",{n:n})+'</span></div>'+
+  h+='<div class="card daycard"><div class="meal-head"><h3>'+(done?T(Y?"daySavedY":"daySaved"):T("dayDoneT"))+'</h3><span class="meal-kcal">'+T("weekProg",{n:n})+'</span></div>'+
     '<div class="dots">'+[0,1,2,3,4,5,6].map(function(i){return '<i class="'+(i<n?"on":"")+'"></i>';}).join("")+'</div>';
-  h+= done ? (pendingDays().indexOf(today())>-1?'<button type="button" class="eat" data-reopen>'+T("dayReopen")+'</button>':'')
-           : '<p class="muted" style="margin:8px 0">'+T("dayDoneHint")+'</p><button type="button" class="btn daybtn" data-closeday>'+T("dayDone")+'</button>';
+  h+= done ? (pendingDays().indexOf(cd)>-1?'<button type="button" class="eat" data-reopen>'+T(Y?"dayReopenY":"dayReopen")+'</button>':'')
+           : '<p class="muted" style="margin:8px 0">'+T("dayDoneHint")+'</p><button type="button" class="btn daybtn" data-closeday>'+T(Y?"dayDoneY":"dayDone")+'</button>';
   if(S.reports.length) h+='<button type="button" class="eat" style="margin-inline-start:8px" data-repview>'+T("repView")+'</button>';
   return h+'</div>';
 }
+function dayPickHtml(){
+  var t=today(), y=yesterday(), cd=curDay(), lab=function(d){ return esc(fmtD(d,LANG)); };
+  return '<div class="daypick"><button type="button" data-day="t" class="'+(cd===t?"on":"")+'">'+T("dToday")+' · '+lab(t)+(S.closed[t]?' ✔':'')+'</button>'+
+    '<button type="button" data-day="y" class="'+(cd===y?"on":"")+'">'+T("dYest")+' · '+lab(y)+(S.closed[y]?' ✔':'')+'</button></div>'+
+    (cd===y?'<div class="muted daynote">'+T("dYestNote")+'</div>':'');
+}
+function setDay(which){
+  S.day = which==="y" ? yesterday() : null; S._pick=null;
+  var cl=S.client0, wd=["sun","mon","tue","wed","thu","fri","sat"][new Date(curDay()+"T12:00:00").getDay()];
+  if(cl&&cl.days&&cl.days[wd]) S.dayType=wd;   // weekly plans show that day's menu
+  renderApp();
+}
 function renderPlan(){
-  var p=dayPlan(), log=dayLog(), h="";
+  var p=dayPlan(), log=dayLog(), h=dayPickHtml();
   if(S.client.editable) h+='<div class="muted" style="margin:4px 2px 0">'+T("editHint")+'</div>';
   h+='<div class="muted" style="margin:4px 2px 0">'+T("spoonHint")+'</div>';
   (p.meals||[]).forEach(function(m,mi){
@@ -479,7 +502,8 @@ function renderPlan(){
   if(S._rep!=null&&S.reports[S._rep]) h=repHtml(S._rep)+h;
   var el=$("#t-plan"); el.innerHTML=h;
   $$("[data-closeday]",el).forEach(function(b){b.onclick=closeDay;});
-  $$("[data-reopen]",el).forEach(function(b){b.onclick=function(){ var used=pendingDays().indexOf(today())>-1; if(used){delete S.closed[today()]; save(); renderPlan();} };});
+  $$("[data-day]",el).forEach(function(b){b.onclick=function(){ setDay(b.dataset.day); window.scrollTo({top:$("#t-plan").offsetTop-10,behavior:"smooth"}); };});
+  $$("[data-reopen]",el).forEach(function(b){b.onclick=function(){ var cd=curDay(), used=pendingDays().indexOf(cd)>-1; if(used){delete S.closed[cd]; save(); renderPlan(); renderTotals();} };});
   $$("[data-repview]",el).forEach(function(b){b.onclick=function(){S._rep=S.reports.length-1; renderPlan(); window.scrollTo({top:$("#t-plan").offsetTop-10,behavior:"smooth"});};});
   $$("[data-repclose]",el).forEach(function(b){b.onclick=function(){S._rep=null; renderPlan();};});
   $$("[data-eat]",el).forEach(function(b){b.onclick=function(){var k=mKey(b.dataset.eat), l=dayLog(); if(l.meals[k]) delete l.meals[k]; else {l.meals[k]=1; delete l.part[k];} S._pick=null; save(); renderPlan(); renderTotals();};});
@@ -498,7 +522,7 @@ function renderPlan(){
     var a=b.dataset.var.split(":"), mi=a[0];
     [S.swaps,S.grams].forEach(function(o){var bk=bucket(o); Object.keys(bk).forEach(function(k){ if(k.split("-")[0]===mi) delete bk[k]; });});   // a swap or gram change belonged to the other variant
     delete dayLog().part[mKey(mi)]; if(S._pick===+mi) S._pick=null;
-    bucket(S.opt)["v"+mi]=+a[1]; save(); rerenderAll();
+    bucket(S.opt)["v"+mi]=+a[1]; var DL=dayLog(); (DL.vs||(DL.vs={}))["v"+mi]=+a[1]; save(); rerenderAll();
   };});
   $$("[data-reset]",el).forEach(function(b){b.onclick=function(){delete bucket(S.swaps)[b.dataset.reset]; save(); rerenderAll();};});
   $$("[data-greset]",el).forEach(function(b){b.onclick=function(){delete bucket(S.grams)[b.dataset.greset]; save(); rerenderAll();};});
