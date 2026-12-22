@@ -37,7 +37,7 @@
     pill.querySelector("button").onclick = () => { clearInterval(timer); pill.hidden = true; };
   }
 
-  function renderDay(root, W, id, gender, onBack, tabs) {
+  function renderDay(root, W, id, gender, onBack, tabs, redraw) {
     const log = store.get(id);
     const td = today(), tail = log.sessions[log.sessions.length - 1];
     const todaySess = tail && tail.d === td ? tail : null;
@@ -46,15 +46,17 @@
       for (const k of ["name", "video", "reps", "note", "muscles"]) if (v[k] && (!Array.isArray(v[k]) || v[k].length)) o[k] = v[k]; return o; };
     const list = [...W.exercises.map(pick).map((e, i) => ({ ...e, key: "ex" + i + "|" + e.name, n: i + 1 })), ...(W.core ? [{ ...W.core, key: "core|" + W.core.name, isCore: true }] : [])];
     const allMus = [...new Set(list.flatMap(e => e.muscles || []))];
-    const totalSets = list.reduce((s, e) => s + (+e.sets || 0), 0) + (W.cardio ? 1 : 0);
     const draft = log.draft && log.draft.d === td ? log.draft
-      : todaySess ? { d: td, ex: Object.fromEntries(Object.entries(todaySess.ex).map(([k, a]) => [k, a.map(x => [x[0], x[1], x[0] !== "" || x[1] !== ""])])), cardio: !!todaySess.cardio }
+      : todaySess ? { d: td, ex: Object.fromEntries(Object.entries(todaySess.ex).map(([k, a]) => [k, a.map(x => [x[0], x[1], x[0] !== "" || x[1] !== ""])])), cardio: !!todaySess.cardio, cn: todaySess.cn || {}, n: todaySess.n || {} }
       : { d: td, ex: {}, cardio: false };
+    draft.n = draft.n || {}; draft.cn = draft.cn || {}; draft.skip = draft.skip || {};
+    const nSets = e => Math.max(1, +(draft.n[e.key] != null ? draft.n[e.key] : e.sets) || 1);
+    const totalSets = list.reduce((s, e) => s + nSets(e), 0) + (W.cardio ? 1 : 0);
     const first = (W.client || "").split(" ")[0];
 
     const card = e => {
       const prev = last && last.ex[e.key];
-      const rows = Array.from({ length: +e.sets || 0 }, (_, s) => {
+      const rows = Array.from({ length: nSets(e) }, (_, s) => {
         const d = (draft.ex[e.key] || [])[s] || ["", "", false], p = prev && prev[s], pl = e.plan && e.plan[s];
         return `<div class="srow${d[2] ? " done" : ""}" data-s="${s}" dir="ltr">
           <span class="sn">${s + 1}</span>
@@ -101,6 +103,7 @@
         </section>
         ${tabs || ""}
         <div class="prog" id="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt"></span></div>
+        <button type="button" class="livebtn" id="wlive"><span class="lvdot"></span>${t("lvStart")}<small>${t("lvStartSub")}</small></button>
         <article class="warm"><span class="wic" aria-hidden="true">🔥</span><div><h3>${t("warmup")}</h3><p dir="${W.warmup ? "ltr" : "auto"}">${esc(W.warmup || t("warmupDef"))}</p></div></article>
         <div class="exlist">${list.map(card).join("")}</div>
         ${W.cardio ? `<article class="cardio${draft.cardio ? " done" : ""}" id="cardio">
@@ -148,10 +151,11 @@
     const cdt = root.querySelector("#cdtick");
     if (cdt) cdt.addEventListener("click", () => { draft.cardio = !draft.cardio; cdt.setAttribute("aria-pressed", String(draft.cardio)); root.querySelector("#cardio").classList.toggle("done", draft.cardio); saveDraft(); progress(); });
     root.querySelector("#wback").addEventListener("click", onBack);
-    root.querySelector("#wsave").addEventListener("click", () => {
-      const ex = {}; list.forEach(e => { const a = (draft.ex[e.key] || []).filter(Boolean); if (a.some(x => x[0] !== "" || x[1] !== "")) ex[e.key] = (draft.ex[e.key] || []).map(x => x ? [x[0], x[1]] : ["", ""]); });
-      if (!Object.keys(ex).length) return;
-      const sess = { d: td, ex, cardio: !!draft.cardio }, tl = log.sessions[log.sessions.length - 1];
+    const doSave = () => {
+      const ex = {}; list.forEach(e => { const a = (draft.ex[e.key] || []).slice(0, nSets(e)).filter(Boolean); if (a.some(x => x[0] !== "" || x[1] !== "")) ex[e.key] = (draft.ex[e.key] || []).slice(0, nSets(e)).map(x => x ? [x[0], x[1]] : ["", ""]); });
+      if (!Object.keys(ex).length) return false;
+      const cn = {}; for (const k in draft.cn) if (String(draft.cn[k] || "").trim()) cn[k] = String(draft.cn[k]).trim();
+      const sess = { d: td, ex, cardio: !!draft.cardio, cn, n: draft.n }, tl = log.sessions[log.sessions.length - 1];
       if (tl && tl.d === td) log.sessions[log.sessions.length - 1] = sess; else log.sessions.push(sess);
       log.draft = draft; const ok = store.put(id, log);
       root.querySelectorAll(".ex").forEach(cardEl => { const k = cardEl.dataset.key, now = ex[k], before = last && last.ex[k], c = cardEl.querySelector(".cmp");
@@ -160,14 +164,16 @@
       const m = root.querySelector("#smsg"); m.textContent = ok ? t("saved") : "⚠"; m.classList.add("ok");
       sendCoach(sess);
       document.body.classList.add("party"); setTimeout(() => document.body.classList.remove("party"), 1600);
-    });
+      return true;
+    };
+    root.querySelector("#wsave").addEventListener("click", doSave);
     function waText(sess) {
       const L = [`🏋️ ${W.client} — ${W.title || "Workout"}`, `📅 ${sess.d}`, ""];
       list.forEach(e => { const now = sess.ex[e.key]; if (!now) return;
         const sets = now.filter(x => x && (x[0] !== "" || x[1] !== "")).map(x => `${x[0] || "BW"}×${x[1] || "–"}`).join(", ");
         const before = last && last.ex[e.key]; let mark = "";
         if (before) { const a = bestSet(now).sc, b = bestSet(before).sc; mark = a > b ? " ▲" : a < b ? " ▼" : " ="; }
-        L.push(`• ${e.name}: ${sets}${mark}`); });
+        L.push(`• ${e.name}: ${sets}${mark}`); if (sess.cn && sess.cn[e.key]) L.push(`   📝 ${sess.cn[e.key]}`); });
       const skipped = list.filter(e => !sess.ex[e.key]).map(e => e.name);
       if (skipped.length) L.push("", `Not logged: ${skipped.join(", ")}`);
       if (W.cardio) L.push("", `Cardio (${W.cardio.minutes} min): ${sess.cardio ? "done ✅" : "not done"}`);
@@ -183,6 +189,162 @@
     const ws = root.querySelector("#wsend");
     if (ws) ws.addEventListener("click", () => { const tl = log.sessions[log.sessions.length - 1]; if (tl && tl.d === td) sendCoach(tl); });
     progress();
+    const live = () => openLive({ W, list, draft, last, log, nSets, saveDraft, doSave, gender, td, redraw: redraw || (() => renderDay(root, W, id, gender, onBack, tabs, redraw)) });
+    root.querySelector("#wlive").addEventListener("click", live);
+    try { if (sessionStorage.getItem("amw-live") === id) live(); } catch (e) {}
+    window.__amwLiveId = id;
+  }
+
+  /* ---------- live session: one exercise at a time (client on their own, or the coach next to them) ---------- */
+  function openLive(C) {
+    const { W, list, draft, last, nSets, saveDraft, gender } = C;
+    try { sessionStorage.setItem("amw-live", window.__amwLiveId); } catch (e) {}
+    const steps = [];
+    if (W.warmup !== "") steps.push({ kind: "warm", sec: "lvSecWarm", name: t("warmup"), note: W.warmup || t("warmupDef") });
+    list.forEach(e => steps.push({ kind: "ex", sec: e.isCore ? "lvSecCore" : "lvSecRes", e }));
+    if (W.cardio) steps.push({ kind: "cardio", sec: "lvSecCardio", name: W.cardio.machine || "Treadmill", c: W.cardio });
+    draft.warm = !!draft.warm;
+    const exSteps = steps.filter(x => x.kind === "ex");
+    const setsOf = e => { const a = draft.ex[e.key] = draft.ex[e.key] || []; return a; };
+    const doneN = e => setsOf(e).slice(0, nSets(e)).filter(x => x && x[2]).length;
+    const stepDone = x => x.kind === "warm" ? draft.warm : x.kind === "cardio" ? !!draft.cardio : (doneN(x.e) >= nSets(x.e) || !!draft.skip[x.e.key]);
+    let cur = Math.max(0, steps.findIndex(x => !stepDone(x))); if (cur < 0 || !steps.length) cur = 0;
+    const firstOpen = e => { for (let s = 0; s < nSets(e); s++) if (!(setsOf(e)[s] || [])[2]) return s; return Math.max(0, nSets(e) - 1); };
+    let set = steps[cur] && steps[cur].kind === "ex" ? firstOpen(steps[cur].e) : 0, finished = false, notesOpen = false;
+    const lastOf = e => last && last.ex[e.key];
+    const lo = r => { const m = String(r || "").match(/\d+(?:\.\d+)?/); return m ? m[0] : ""; };
+    const defVals = (e, s) => { const p = lastOf(e) && lastOf(e)[s], pl = e.plan && e.plan[s], prevToday = setsOf(e)[s - 1];
+      if (p && (p[0] !== "" || p[1] !== "")) return [p[0] || "", p[1] || lo(e.reps)];
+      if (pl) return [pl[0] || "", pl[1] || lo(e.reps)];
+      if (prevToday) return [prevToday[0], prevToday[1]];
+      return ["", lo(e.reps)]; };
+    const valsOf = (e, s) => { const v = setsOf(e)[s]; return v && (v[0] !== "" || v[1] !== "" || v[2]) ? v : [...defVals(e, s), false]; };
+    const kgStep = k => k >= 20 ? 2.5 : k >= 5 ? 1 : 0.5;
+    const best = e => { let b = null; (C.log.sessions || []).forEach(ss => (ss.ex[e.key] || []).forEach(x => { const k = num(x && x[0]) || 0, r = num(x && x[1]) || 0; if (r && (!b || k > b[0] || (k === b[0] && r > b[1]))) b = [k, r]; })); return b; };
+    const fmtSet = x => `${x[0] !== "" && x[0] != null && +x[0] ? "<bdi>" + esc(x[0]) + "</bdi> " + t("kg") : t("lvBW")} · <bdi>${esc(x[1] || "–")}</bdi> ${t("reps")}`;
+    const ico = {
+      back: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
+      menu: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+      timer: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6"/></svg>',
+      skip: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>',
+      next: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 5v14l10-7z"/><path d="M19 5v14" stroke-linecap="round"/></svg>',
+      check: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>',
+      undo: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"/></svg>',
+      zoom: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>',
+      chev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>' };
+    let box = document.getElementById("live");
+    if (!box) { box = document.createElement("div"); box.id = "live"; document.body.appendChild(box); }
+    box.hidden = false; document.body.classList.add("inlive");
+
+    const thumb = (e, big) => { const ph = photosOf(e); return ph.length ? `<img src="${esc(ph[0])}" alt="" loading="lazy" draggable="false">` : `<div class="lvfig">${Anatomy.pair(e.muscles, gender, big ? "" : "sm")}</div>`; };
+    const listHtml = () => { let h = "", sec = "";
+      steps.forEach((x, i) => {
+        if (x.sec !== sec) { if (sec) h += `</div>`; sec = x.sec; h += `<div class="lvsec"><h4 class="${x.sec}">${t(x.sec)}</h4>`; }
+        const dn = x.kind === "ex" ? doneN(x.e) : (stepDone(x) ? 1 : 0), tot = x.kind === "ex" ? nSets(x.e) : 1, ok = stepDone(x), sk = x.kind === "ex" && draft.skip[x.e.key];
+        h += `<button type="button" class="lvitem${i === cur && !finished ? " on" : ""}${ok ? " ok" : ""}" data-go="${i}">
+          <span class="lvth${ok ? " ok" : ""}">${x.kind === "ex" ? thumb(x.e) : `<span class="lvemo">${x.kind === "warm" ? "🔥" : "🏃"}</span>`}${ok ? `<i>${ico.check}</i>` : ""}</span>
+          <span class="lvit"><b dir="ltr">${esc(x.kind === "ex" ? x.e.name : x.name)}</b><span class="lvpb"><i style="width:${tot ? dn / tot * 100 : 0}%"></i></span></span>
+          <span class="lvcnt">${sk ? t("lvSkipped") : `<bdi dir="ltr">${dn}/${tot}</bdi>`}${i === cur && !finished ? '<em class="lvlive"></em>' : ""}</span></button>`; });
+      return h + (sec ? "</div>" : ""); };
+
+    const stepper = (cls, lbl, val, step) => `<div class="lvstep ${cls}"><span class="lvlbl">${lbl}</span>
+      <button type="button" class="lvpm" data-d="${step}" aria-label="+">+</button>
+      <input class="lvnum" inputmode="decimal" value="${esc(val)}" placeholder="${cls === "kg" ? t("lvBW") : "0"}" aria-label="${esc(lbl)}">
+      <button type="button" class="lvpm" data-d="-${step}" aria-label="−">−</button></div>`;
+
+    const paneHtml = () => {
+      if (finished) { const tot = exSteps.reduce((a, x) => a + nSets(x.e), 0), dn = exSteps.reduce((a, x) => a + doneN(x.e), 0);
+        const vol = exSteps.reduce((a, x) => a + setsOf(x.e).slice(0, nSets(x.e)).reduce((b, v) => b + (v && v[2] ? (num(v[0]) || 0) * (num(v[1]) || 0) : 0), 0), 0);
+        return `<div class="lvfin"><div class="lvbig">🏁</div><h2>${t("lvFinT")}</h2><p>${t("lvFinSub", { d: dn, t: tot })}</p>
+          <div class="lvstats"><div><b>${dn}/${tot}</b><span>${t("sets")}</span></div><div><b dir="ltr">${Math.round(vol).toLocaleString("en-US")}</b><span>${t("kg")} · ${t("lvVol")}</span></div></div>
+          <button type="button" class="savebtn" id="lvsave">${t("lvSave")}</button><button type="button" class="ghost" id="lvbackto">${t("lvBackTo")}</button></div>`; }
+      const x = steps[cur], ex = exSteps.indexOf(x);
+      const head = `<div class="lvtop"><span class="lveyebrow">${x.kind === "ex" ? t("lvExOf", { n: ex + 1, t: exSteps.length }) + " · " + t("lvSetOf", { n: set + 1, t: nSets(x.e) }) : t(x.sec)}</span>
+        <div class="lvprog"><i style="width:${(steps.filter(stepDone).length / steps.length) * 100}%"></i></div></div>`;
+      if (x.kind !== "ex") {
+        const c = x.c;
+        return head + `<h2 class="lvname" dir="ltr">${esc(x.name)}</h2>
+          ${x.kind === "warm" ? `<p class="lvcue" dir="auto">${esc(x.note)}</p>` : `<div class="cdstats lvcd"><div><b>${esc(c.minutes)}</b><span>${t("min")}</span><em>${t("time")}</em></div>${c.speed != null && c.speed !== "" ? `<div><b>${esc(c.speed)}</b><span>${t("kmh")}</span><em>${t("speed")}</em></div>` : ""}${c.incline != null && c.incline !== "" ? `<div><b>${esc(c.incline)}</b><span>%</span><em>${t("incline")}</em></div>` : ""}</div>`}
+          <div class="lvdonebig${stepDone(x) ? " ok" : ""}">${stepDone(x) ? ico.check + " " + t("lvDoneTag") : ""}</div>`; }
+      const e = x.e, p = lastOf(e), b = best(e), ph = photosOf(e);
+      const pv = p && (p[set] || p.find(v => v && (v[0] !== "" || v[1] !== "")));
+      const rows = Array.from({ length: nSets(e) }, (_, s) => { const v = valsOf(e, s), dn = !!v[2];
+        if (s === set) return `<div class="lvset cur${dn ? " ok" : ""}"><div class="lvsethead"><span class="lvsn">${s + 1}</span><b>${t("set").toUpperCase()} ${s + 1}</b><span class="lvtag${dn ? " ok" : ""}">${dn ? t("lvDoneTag") : t("lvInProg")}</span></div>
+          <div class="lvsteps">${stepper("rp", t("lvRepsL"), v[1], 1)}${stepper("kg", t("lvKgL"), v[0], kgStep(num(v[0]) || 0))}</div></div>`;
+        return `<button type="button" class="lvset${dn ? " ok" : ""}" data-set="${s}"><span class="lvsn">${dn ? ico.check : s + 1}</span><span class="lvsv">${fmtSet(v)}</span>${ico.chev}</button>`; }).join("");
+      return head + `<div class="lvhead2"><h2 class="lvname" dir="ltr">${esc(e.name)}</h2><a class="vid lvvid" href="${esc(yt(e))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#ff0033"/><path d="M10 9v6l5-3z" fill="#fff"/></svg>${t("video")}</a></div>
+        <p class="lvlast">${pv ? `<b>${t("lvLast")}</b> · <span>${fmtSet(pv)}</span>` : e.plan && e.plan[set] ? `<b>${t("plan")}</b> · <span>${fmtSet(e.plan[set])}</span>` : `<span>${t("firstTime")}</span>`}${b ? ` <span class="lvrec">🏆 ${b[0] ? "<bdi>" + b[0] + "</bdi> " + t("kg") : t("lvBW")} × <bdi>${b[1]}</bdi></span>` : ""}</p>
+        <div class="badges lvbadges"><span class="bd"><b>${nSets(e)}</b>${t("sets")}</span><span class="bd"><b dir="ltr">${esc(e.reps)}</b>${t("reps")}${e.perSide ? ` · ${t("perSide")}` : ""}</span><span class="bd"><b dir="ltr">${esc(e.rest || "60 sec")}</b>${t("rest")}</span></div>
+        <div class="lvgrid"><div class="lvcfg"><h3>${t("lvCfg")}</h3>${rows}
+          <div class="lvaddrm"><button type="button" class="lvpill" id="lvadd">+ ${t("lvAdd")}</button><button type="button" class="lvpill" id="lvrm"${nSets(e) <= 1 ? " disabled" : ""}>🗑 ${t("lvRm")}</button></div></div>
+          <div class="lvmedia">${ph.length ? `<img src="${esc(ph[0])}" alt="" draggable="false">` : `<div class="lvfigbig">${Anatomy.pair(e.muscles, gender, "")}</div>`}
+            ${ph.length ? `<button type="button" class="lvzoom" id="lvzoom">${ico.zoom} ${t("lvZoom")}</button>` : `<div class="chips">${(e.muscles || []).map(m => `<span class="mchip">${esc(mu(m))}</span>`).join("")}</div>`}</div></div>
+        <div class="lvnotes${notesOpen ? " open" : ""}"><button type="button" class="lvnh" id="lvnt"><b>${t("lvNotes")}</b>${(e.note || draft.cn[e.key]) ? '<i class="lvndot"></i>' : ""}${ico.chev}</button>
+          <div class="lvnb"><span class="lvlbl">${t("lvCoachN")}</span><p class="lvcue" dir="ltr">${esc(e.note || "—")}</p>
+            <span class="lvlbl">${t("lvClientN")}</span><textarea id="lvcn" rows="3" placeholder="${t("lvClientPh")}" dir="auto">${esc(draft.cn[e.key] || "")}</textarea></div></div>`;
+    };
+    const barHtml = () => { if (finished) return "";
+      const x = steps[cur], dn = x.kind === "ex" ? !!(valsOf(x.e, set)[2]) : stepDone(x);
+      return `<button type="button" class="lvb" id="lvprev"${cur === 0 && set === 0 ? " disabled" : ""} aria-label="${t("lvPrev")}">${ico.back}</button>
+        <button type="button" class="lvb" id="lvtm" aria-label="${t("restLeft")}">${ico.timer}</button>
+        <button type="button" class="lvmain${dn ? " undo" : ""}" id="lvdone">${dn ? ico.undo + " " + t(x.kind === "ex" ? "lvUndo" : "lvUndo2") : ico.check + " " + t(x.kind === "ex" ? "lvSetDone" : "lvDone")}</button>
+        <button type="button" class="lvb" id="lvskip" aria-label="${t("lvSkip")}"${x.kind !== "ex" ? " disabled" : ""}>${ico.skip}</button>
+        <button type="button" class="lvb" id="lvnext" aria-label="${t("lvNext")}">${ico.next}</button>`; };
+
+    const draw = () => {
+      box.innerHTML = `<header class="lvhd"><button type="button" class="lvb lvx" id="lvexit" aria-label="${t("back")}">${ico.back}</button>
+          <button type="button" class="lvb lvmenu" id="lvmenu" aria-label="${t("lvList")}">${ico.menu}</button>
+          <b class="lvwho" dir="auto">${esc(W.client || "")}</b><span class="lvpill2"><i></i>${t("lvLive")}</span></header>
+        <div class="lvbody"><aside class="lvlist" id="lvlist"><h3 class="lvlh">${t("lvExercises")}</h3>${listHtml()}</aside><div class="lvshade" id="lvshade"></div>
+          <section class="lvpane" id="lvpane">${paneHtml()}</section></div>
+        <footer class="lvbar">${barHtml()}</footer>`;
+      wire();
+    };
+    const go = (i, s) => { cur = Math.max(0, Math.min(steps.length - 1, i)); finished = false; notesOpen = false;
+      set = steps[cur].kind === "ex" ? (s != null ? s : firstOpen(steps[cur].e)) : 0; draw(); box.querySelector("#lvpane").scrollTop = 0; };
+    const nextStep = () => { const j = steps.findIndex((x, i) => i > cur && !stepDone(x)), k = j >= 0 ? j : steps.findIndex(x => !stepDone(x));
+      if (k < 0) { finished = true; draw(); } else go(k); };
+    const writeCur = (kg, rp, done) => { const e = steps[cur].e, a = setsOf(e), v = valsOf(e, set);
+      a[set] = [kg != null ? kg : v[0], rp != null ? rp : v[1], done != null ? done : !!v[2]]; for (let i = 0; i < a.length; i++) if (!a[i]) a[i] = ["", "", false]; saveDraft(); };
+    function wire() {
+      const $ = q => box.querySelector(q);
+      $("#lvexit").onclick = close;
+      $("#lvmenu").onclick = () => box.classList.toggle("lvopen");
+      $("#lvshade").onclick = () => box.classList.remove("lvopen");
+      box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { box.classList.remove("lvopen"); go(+b.dataset.go); });
+      if (finished) { $("#lvsave").onclick = () => { const ok = C.doSave(); if (ok !== false) close(); };
+        $("#lvbackto").onclick = () => go(steps.length - 1); return; }
+      const x = steps[cur];
+      $("#lvprev").onclick = () => { if (x.kind === "ex" && set > 0) { set--; draw(); } else if (cur > 0) { const p = steps[cur - 1]; go(cur - 1, p.kind === "ex" ? nSets(p.e) - 1 : 0); } };
+      $("#lvnext").onclick = () => { if (cur < steps.length - 1) go(cur + 1); else { finished = true; draw(); } };
+      $("#lvtm").onclick = () => restTimer(x.kind === "ex" ? restSec(x.e.rest) : 60);
+      $("#lvdone").onclick = () => {
+        if (x.kind !== "ex") { if (x.kind === "warm") draft.warm = !draft.warm; else draft.cardio = !draft.cardio; saveDraft(); if (stepDone(x)) nextStep(); else draw(); return; }
+        const e = x.e, v = valsOf(e, set);
+        if (v[2]) { writeCur(null, null, false); draw(); return; }
+        delete draft.skip[e.key]; writeCur(v[0], v[1] || lo(e.reps), true);
+        const more = firstOpen(e) !== set || !((setsOf(e)[firstOpen(e)] || [])[2]);
+        if (doneN(e) < nSets(e)) { set = firstOpen(e); restTimer(restSec(e.rest)); draw(); }
+        else { const lastOne = steps.every(stepDone); if (!lastOne) restTimer(restSec(e.rest)); setTimeout(nextStep, 450); draw(); }
+      };
+      if (x.kind !== "ex") return;
+      const e = x.e;
+      $("#lvskip").onclick = () => { draft.skip[e.key] = true; saveDraft(); nextStep(); };
+      box.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { set = +b.dataset.set; draw(); });
+      box.querySelectorAll(".lvstep").forEach(st => { const inp = st.querySelector(".lvnum"), isKg = st.classList.contains("kg");
+        const put = val => { if (isKg) writeCur(val, null, null); else writeCur(null, val, null); };
+        st.querySelectorAll(".lvpm").forEach(b => b.onclick = () => { const cur0 = num(inp.value) || 0, d = +b.dataset.d, stp = isKg ? kgStep(d > 0 ? cur0 : Math.max(0, cur0 - 0.01)) : 1;
+          let nv = Math.max(0, Math.round((cur0 + (d > 0 ? stp : -stp)) * 100) / 100); inp.value = isKg && nv === 0 ? "" : String(nv); put(inp.value); });
+        inp.oninput = () => put(inp.value.trim()); });
+      $("#lvadd").onclick = () => { draft.n[e.key] = nSets(e) + 1; saveDraft(); set = nSets(e) - 1; draw(); };
+      $("#lvrm").onclick = () => { if (nSets(e) <= 1) return; draft.n[e.key] = nSets(e) - 1; (setsOf(e)).length = Math.min(setsOf(e).length, nSets(e)); saveDraft(); set = Math.min(set, nSets(e) - 1); draw(); };
+      $("#lvnt").onclick = () => { notesOpen = !notesOpen; $(".lvnotes").classList.toggle("open", notesOpen); };
+      $("#lvcn").oninput = ev => { draft.cn[e.key] = ev.target.value; saveDraft(); };
+      const z = $("#lvzoom"); if (z) z.onclick = () => lightbox(photosOf(e), e.name);
+    }
+    function close() { box.hidden = true; box.innerHTML = ""; box.classList.remove("lvopen"); document.body.classList.remove("inlive");
+      try { sessionStorage.removeItem("amw-live"); } catch (e) {} C.redraw(); }
+    draw();
   }
   function render(root, W, id, gender, onBack) {
     if (!W.days || !W.days.length) return renderDay(root, W, id, gender, onBack, "");
@@ -195,7 +357,7 @@
       const merged = { ...W, exercises: D.exercises || [], core: D.core || null, cardio: D.cardio || null, warmup: D.warmup || W.warmup,
         title: D.name || W.title, subtitle: D.subtitle || "", notes: [...(D.notes || []), ...(W.notes || [])] };
       const tabs = `<nav class="daytabs" aria-label="${t("days")}">${W.days.map((d, j) => `<button type="button" class="dtab${j === i ? " on" : ""}" data-day="${j}" aria-pressed="${j === i}"><b>${t("dayN", { n: j + 1 })}</b><small dir="ltr">${esc(d.name || "")}</small></button>`).join("")}</nav>${W.restNote ? `<p class="restnote" dir="ltr">${esc(W.restNote)}</p>` : ""}`;
-      renderDay(root, merged, id + ":d" + i, gender, onBack, tabs);
+      renderDay(root, merged, id + ":d" + i, gender, onBack, tabs, () => go(i, false));
       root.querySelectorAll(".dtab").forEach(b => b.addEventListener("click", () => go(+b.dataset.day, true)));
       if (jump) { const n = root.querySelector(".daytabs"); n && n.scrollIntoView({ block: "start" }); }
     };
