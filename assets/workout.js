@@ -25,6 +25,36 @@
     get(id) { try { return JSON.parse(localStorage.getItem("amw-log:" + id)) || { sessions: [], draft: {} }; } catch (e) { return { sessions: [], draft: {} }; } },
     put(id, v) { try { localStorage.setItem("amw-log:" + id, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
+  /* ---------- sync with the coach's workout sheet (same web app as nutrition) ---------- */
+  const pad2 = n => String(n).padStart(2, "0");
+  const isoOf = lbl => { const t = Date.parse(lbl); if (isNaN(t)) return ""; const x = new Date(t); return x.getFullYear() + "-" + pad2(x.getMonth() + 1) + "-" + pad2(x.getDate()); };
+  const labelOf = iso => new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const OB = "amw-outbox", obGet = () => { try { return JSON.parse(localStorage.getItem(OB)) || []; } catch (e) { return []; } },
+    obPut = q => { try { localStorage.setItem(OB, JSON.stringify(q)); } catch (e) {} };
+  const same = (a, b) => a._id === b._id && a.dl === b.dl;
+  let flushing = false;
+  function flush() {
+    const API = String(window.AM_NUT_API || "").trim(); if (!API || flushing) return;
+    const q = obGet(); if (!q.length) return; flushing = true; const p = q[0];
+    fetch(API, { method: "POST", body: JSON.stringify(p) }).then(r => r.json()).then(j => {
+      flushing = false;
+      if (j && (j.ok || j.err === "bad" || j.err === "big")) {            // sent (or unusable) → next one; anything else waits for next time
+        obPut(obGet().filter(x => !same(x, p)));
+        if (j.ok) { const L = store.get(p._id), ss = L.sessions.find(x => x.d === p.dl); if (ss) { ss.sy = 1; store.put(p._id, L); } }
+        flush();
+      }
+    }).catch(() => { flushing = false; });
+  }
+  function queue(p) { const q = obGet().filter(x => !same(x, p)); q.push(p); obPut(q.slice(-80)); flush(); }
+  window.addEventListener("online", flush);
+  const histP = {};
+  function history(code) {
+    const API = String(window.AM_NUT_API || "").trim(); if (!API || !code) return Promise.resolve([]);
+    return histP[code] = histP[code] || fetch(API, { method: "POST", body: JSON.stringify({ action: "whist", code }) }).then(r => r.json())
+      .then(j => (j && j.ok && j.sessions) || []).catch(() => { delete histP[code]; return []; });
+  }
+  const pulled = {};
+
   const bestSet = sets => (sets || []).reduce((b, s) => { const k = num(s[0]) || 0, r = num(s[1]) || 0, sc = (k || 1) * r; return sc > b.sc ? { sc, k, r } : b; }, { sc: 0, k: 0, r: 0 });
 
   let timer = null;
@@ -141,6 +171,7 @@
     const cdt = root.querySelector("#cdtick");
     if (cdt) cdt.addEventListener("click", () => { draft.cardio = !draft.cardio; cdt.setAttribute("aria-pressed", String(draft.cardio)); root.querySelector("#cardio").classList.toggle("done", draft.cardio); saveDraft(); progress(); });
     root.querySelector("#wback").addEventListener("click", onBack);
+    let C_push = () => {};
     const doSave = score => {
       const ex = {}; list.forEach(e => { const a = (draft.ex[e.key] || []).slice(0, nSets(e)).filter(Boolean); if (a.some(x => x[0] !== "" || x[1] !== "")) ex[e.key] = (draft.ex[e.key] || []).slice(0, nSets(e)).map(x => x ? [x[0], x[1]] : ["", ""]); });
       if (!Object.keys(ex).length) return false;
@@ -152,6 +183,7 @@
         if (!now || !before) { c.textContent = ""; return; } const a = bestSet(now), b = bestSet(before);
         c.className = "cmp " + (a.sc > b.sc ? "up" : a.sc < b.sc ? "down" : "eq"); c.textContent = a.sc > b.sc ? t("better") : a.sc < b.sc ? t("lower") : t("same"); });
       const m = root.querySelector("#smsg"); if (m) { m.textContent = ok ? t("saved") : "⚠"; m.classList.add("ok"); }
+      C_push(sess);
       sendCoach(sess);
       document.body.classList.add("party"); setTimeout(() => document.body.classList.remove("party"), 1600);
       return true;
@@ -179,6 +211,21 @@
     const ws = root.querySelector("#wsend");
     if (ws) ws.addEventListener("click", () => { const tl = log.sessions[log.sessions.length - 1]; if (tl && tl.d === td) sendCoach(tl); });
     progress();
+    /* send saved sessions to the coach's sheet, and bring back sessions saved on another phone */
+    const dk = id.indexOf(":") >= 0 ? id.slice(id.indexOf(":") + 1) : "main", CODE = window.AMW_CODE || "";
+    const names = Object.fromEntries(list.map(e => [e.key, e.name]));
+    const payload = ss => ({ action: "wsess", _id: id, code: CODE, name: W.client || "", day: W.title || "", dk, d: isoOf(ss.d), dl: ss.d, planned: totalSets, names,
+      sess: { ex: ss.ex, cardio: !!ss.cardio, cn: ss.cn || {}, n: ss.n || {}, score: ss.score != null ? ss.score : null } });
+    C_push = ss => { if (CODE && isoOf(ss.d)) queue(payload(ss)); };
+    if (CODE) {
+      log.sessions.forEach(ss => { if (!ss.sy) C_push(ss); });
+      if (!pulled[id]) { pulled[id] = 1;
+        history(CODE).then(listS => { let ch = false;
+          listS.filter(x => x.dk === dk && x.data).forEach(x => { const lbl = x.data.dl || labelOf(x.d);
+            if (!log.sessions.some(ss => ss.d === lbl)) { log.sessions.push({ d: lbl, ex: x.data.ex || {}, cardio: !!x.data.cardio, cn: x.data.cn || {}, n: x.data.n || {}, score: x.data.score, sy: 1 }); ch = true; } });
+          if (ch) { log.sessions.sort((a, b) => isoOf(a.d) < isoOf(b.d) ? -1 : 1); store.put(id, log); (redraw || (() => renderDay(root, W, id, gender, onBack, tabs, redraw)))(); }
+        }); }
+    }
     const live = () => openLive({ W, list, draft, last, log, nSets, saveDraft, doSave, gender, td, redraw: redraw || (() => renderDay(root, W, id, gender, onBack, tabs, redraw)) });
     root.querySelector("#wlive").addEventListener("click", live);
     try { if (sessionStorage.getItem("amw-live") === id) live(); } catch (e) {}

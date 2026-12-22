@@ -47,6 +47,12 @@ input{width:100%;background:var(--deep);color:var(--fg);border:1px solid var(--l
 .chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.76rem;font-weight:800}
 .tbl tr.avg td{color:var(--sub);font-weight:700}.tbl td.off{color:var(--gold)}.tbl td.lo{color:var(--red)}
 h3.sub{font-size:.95rem;margin:16px 0 6px}
+.modes{display:flex;gap:8px;margin:4px 0 12px}.modes button{flex:1;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-weight:800;cursor:pointer}
+.modes button.on{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.sess{border-top:1px solid var(--line);padding:10px 0}.sess:first-child{border-top:0}
+.sess summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap;list-style:none}.sess summary::-webkit-details-marker{display:none}
+.sess .sd{font-weight:800}.sess .exl{margin:8px 0 0;display:grid;gap:4px;font-size:.88rem}.sess .exl div{display:flex;justify-content:space-between;gap:10px}
+.sess .exl b{direction:ltr;unicode-bidi:isolate;white-space:nowrap}.sess .cn{margin-top:6px;font-size:.85rem;color:var(--gold)}
 .score{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .ring{--p:0;--c:#3fcf7f;width:104px;height:104px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--deep) 0);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
 .ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--surface)}
@@ -68,6 +74,7 @@ details.how{margin-top:8px}details.how summary{cursor:pointer;color:var(--sub);f
     <div class="err" id="lerr"></div>
   </div>
 
+  <div id="modes" class="modes hidden"><button type="button" data-mode="n"></button><button type="button" data-mode="w"></button></div>
   <div id="list" class="hidden"></div>
   <div id="detail" class="hidden"></div>
 </div>
@@ -78,18 +85,18 @@ details.how{margin-top:8px}details.how summary{cursor:pointer;color:var(--sub);f
 var API=String(window.AM_NUT_API||"").trim(), TOK=sessionStorage.getItem("amn-coach")||"", DATA=null;
 var LANG=localStorage.getItem("amn-coach-lang")==="en"?"en":"ar";
 var LG={
- ar:{title:"متابعة التغذية",coach:"كابتن أحمد ماهر",back:"→ كل العملاء",refresh:"🔄 تحديث",logout:"خروج",login:"دخول الكوتش",enter:"دخول",pw:"الباسورد",other:"English",
+ ar:{title:"متابعة الكلاينتس",coach:"كابتن أحمد ماهر",back:"→ كل العملاء",refresh:"🔄 تحديث",logout:"خروج",login:"دخول الكوتش",enter:"دخول",pw:"الباسورد",other:"English",
   never:"مسجلش لسه",today:"النهارده",yday:"امبارح",d2:"من يومين",dn:"من {n} أيام",expired:"الجلسة خلصت — ادخل تاني",noApi:"لسه محطتش رابط الشيت في ملف data/api.js",wrong:"الباسورد غلط",noReach:"مش قادر أوصل للشيت — اتأكد من الرابط والنشر",noReach2:"مش قادر أوصل للشيت",
   adh:"التزام",loading:"بيحمّل...",err:"حصلت مشكلة",intro:"الأيام بتتسجل لوحدها لما العميل يدوس «✅ تم اليوم». الأرقام آخر 7 أيام متسجلين، والسعرات شاملة تقدير الأكل اللي برا النظام. اللي مسجلش بقاله فترة بيظهر الأول.",
   none:"لسه مفيش أي عميل سجل يوم.",last:"آخر تسجيل",avgK:"متوسط السعرات / الهدف",avgP:"متوسط البروتين / الهدف",g:"جم",kg:"كجم",weight:"الوزن",outs:"أكل برا النظام",days:"يوم",
   oneW:"وزن واحد بس متسجل",noW:"لسه مفيش وزن متسجل.",logged:"يوم متسجل",adh7:"الالتزام (آخر 7)",avgK2:"متوسط السعرات",avgP2:"متوسط البروتين",target:"الهدف",wch:"تغيّر الوزن (كجم)",wT:"⚖️ الوزن",dT:"📅 الأيام",
-  meals:"الوجبات",part:"جزء",kcal:"سعرات",pro:"بروتين",carb:"كارب",fat:"دهون",L:"لتر",missed:"❌ ماكلش",out:"🍔 برا النظام",tot:"الإجمالي (الأكل برا بتقدير Gemini): من النظام",plus:"+ برا النظام",cal:"سعر",noEst:"لسه متحسبش تقدير للأكل ده.",noDays:"لسه مفيش أيام.",loc:"ar-EG",wkT:"📊 الملخص الأسبوعي",wkN:"الأسبوع {n}",wkLogged:"{n} من 7 أيام متسجلين",wkTot:"المجموع على الأسبوع",item:"",got:"أخدت",goal:"الهدف",diff:"الفرق",water:"المية",under:"ناقص",over:"زيادة",onT:"مظبوط",enough:"كفاية",wkNote:"السعرات والماكروز شاملة تقدير Gemini للأكل اللي برا النظام. الهدف = هدف اليوم × الأيام المتسجلة.",wkNoEst:"⚠️ {n} يوم فيه أكل برا لسه متحسبش، فالأرقام ممكن تكون أقل من الحقيقة.",wkVs:"مقارنة بالأسبوع اللي فاته (متوسط اليوم)",wkDays:"الأيام جنب بعض",day:"اليوم",adhS:"التزام",avgRow:"المتوسط",perDay:"في اليوم",hi:"أعلى يوم سعرات",lo:"أقل يوم سعرات",prevW:"اللي فات",thisW:"ده",chg:"التغيير",noTgt:"مفيش هدف",scT:"🏆 سكور الأسبوع",scOf:"من 100",g1:"ممتاز 🔥",g2:"كويس جدًا 👏",g3:"كويس — محتاج شوية تظبيط",g4:"ضعيف — محتاج متابعة",scHow:"إزاي اتحسب",cAdh:"الالتزام بالوجبات",cK:"السعرات قريبة من الهدف",cP:"البروتين",cCF:"الكارب والدهون",cW:"المية",cLog:"التسجيل كل يوم",scLow:"أكتر حاجة نزّلت السكور",wkW:"الوزن",wkWch:"تغيّر الوزن في الأسبوع"},
- en:{title:"Nutrition follow-up",coach:"Coach Ahmed Maher",back:"← All clients",refresh:"🔄 Refresh",logout:"Log out",login:"Coach login",enter:"Log in",pw:"Password",other:"العربية",
+  meals:"الوجبات",part:"جزء",kcal:"سعرات",pro:"بروتين",carb:"كارب",fat:"دهون",L:"لتر",missed:"❌ ماكلش",out:"🍔 برا النظام",tot:"الإجمالي (الأكل برا بتقدير Gemini): من النظام",plus:"+ برا النظام",cal:"سعر",noEst:"لسه متحسبش تقدير للأكل ده.",noDays:"لسه مفيش أيام.",loc:"ar-EG",wkT:"📊 الملخص الأسبوعي",wkN:"الأسبوع {n}",wkLogged:"{n} من 7 أيام متسجلين",wkTot:"المجموع على الأسبوع",item:"",got:"أخدت",goal:"الهدف",diff:"الفرق",water:"المية",under:"ناقص",over:"زيادة",onT:"مظبوط",enough:"كفاية",wkNote:"السعرات والماكروز شاملة تقدير Gemini للأكل اللي برا النظام. الهدف = هدف اليوم × الأيام المتسجلة.",wkNoEst:"⚠️ {n} يوم فيه أكل برا لسه متحسبش، فالأرقام ممكن تكون أقل من الحقيقة.",wkVs:"مقارنة بالأسبوع اللي فاته (متوسط اليوم)",wkDays:"الأيام جنب بعض",day:"اليوم",adhS:"التزام",avgRow:"المتوسط",perDay:"في اليوم",hi:"أعلى يوم سعرات",lo:"أقل يوم سعرات",prevW:"اللي فات",thisW:"ده",chg:"التغيير",noTgt:"مفيش هدف",scT:"🏆 سكور الأسبوع",scOf:"من 100",g1:"ممتاز 🔥",g2:"كويس جدًا 👏",g3:"كويس — محتاج شوية تظبيط",g4:"ضعيف — محتاج متابعة",scHow:"إزاي اتحسب",cAdh:"الالتزام بالوجبات",cK:"السعرات قريبة من الهدف",cP:"البروتين",cCF:"الكارب والدهون",cW:"المية",cLog:"التسجيل كل يوم",scLow:"أكتر حاجة نزّلت السكور",wkW:"الوزن",wkWch:"تغيّر الوزن في الأسبوع",mN:"🍽 التغذية",mW:"🏋️ التمارين",wIntro:"الجلسات بتتسجل لوحدها لما الكلاينت يدوس «احفظ وابعت للكوتش» في آخر الجلسة اللايف. السكور من 100.",wNone:"لسه مفيش أي كلاينت حفظ جلسة تمرين.",wLast:"آخر جلسة",wN:"جلسة",wN30:"جلسة في آخر 30 يوم",wAvg:"متوسط السكور (آخر 4)",wPrev:"الـ4 اللي قبلهم",wScT:"🏆 السكور في كل جلسة",wSessT:"📅 الجلسات",wSets:"سِتّات",wVol:"الحجم",wCardio:"كارديو ✔",wProgT:"📈 التطور في كل تمرين",wFirst:"أول مرة",wNow:"آخر مرة",wEx:"التمرين",wNoS:"لسه مفيش جلسات.",wNotYet:"شيت التمارين لسه متوصلش — هيشتغل أول ما نربطه."},
+ en:{title:"Client follow-up",coach:"Coach Ahmed Maher",back:"← All clients",refresh:"🔄 Refresh",logout:"Log out",login:"Coach login",enter:"Log in",pw:"Password",other:"العربية",
   never:"no days yet",today:"today",yday:"yesterday",d2:"2 days ago",dn:"{n} days ago",expired:"Session expired — log in again",noApi:"The sheet link isn't set in data/api.js yet",wrong:"Wrong password",noReach:"Can't reach the sheet — check the link and the deployment",noReach2:"Can't reach the sheet",
   adh:"Adherence",loading:"Loading...",err:"Something went wrong",intro:"Days are saved automatically when the client taps “✅ Finish today”. Figures are the last 7 logged days; calories include the estimate for food outside the plan. Clients who haven't logged for a while come first.",
   none:"No client has logged a day yet.",last:"Last logged",avgK:"Avg calories / target",avgP:"Avg protein / target",g:"g",kg:"kg",weight:"Weight",outs:"Outside the plan",days:"days",
   oneW:"Only one weight logged",noW:"No weight logged yet.",logged:"days logged",adh7:"Adherence (last 7)",avgK2:"Avg calories",avgP2:"Avg protein",target:"target",wch:"Weight change (kg)",wT:"⚖️ Weight",dT:"📅 Days",
-  meals:"Meals",part:"partly",kcal:"Calories",pro:"Protein",carb:"Carbs",fat:"Fat",L:"L",missed:"❌ Not eaten",out:"🍔 Outside the plan",tot:"Day total (outside food estimated by Gemini): plan",plus:"+ outside",cal:"kcal",noEst:"No estimate for this food yet.",noDays:"No days yet.",loc:"en-GB",wkT:"📊 Weekly summary",wkN:"Week {n}",wkLogged:"{n} of 7 days logged",wkTot:"Week totals",item:"",got:"Eaten",goal:"Target",diff:"Difference",water:"Water",under:"Under",over:"Over",onT:"On target",enough:"Enough",wkNote:"Calories and macros include Gemini's estimate for food outside the plan. Target = daily target × days logged.",wkNoEst:"⚠️ {n} day(s) have outside food not estimated yet, so totals may be low.",wkVs:"Compared with the previous week (daily average)",wkDays:"Day by day",day:"Day",adhS:"Adherence",avgRow:"Average",perDay:"per day",hi:"Highest-calorie day",lo:"Lowest-calorie day",prevW:"Previous",thisW:"This week",chg:"Change",noTgt:"no target",scT:"🏆 Week score",scOf:"out of 100",g1:"Excellent 🔥",g2:"Very good 👏",g3:"Good — needs some tuning",g4:"Weak — needs follow-up",scHow:"How it's scored",cAdh:"Meal adherence",cK:"Calories close to target",cP:"Protein",cCF:"Carbs & fat",cW:"Water",cLog:"Logging every day",scLow:"What pulled the score down most",wkW:"Weight",wkWch:"Weight change this week"}};
+  meals:"Meals",part:"partly",kcal:"Calories",pro:"Protein",carb:"Carbs",fat:"Fat",L:"L",missed:"❌ Not eaten",out:"🍔 Outside the plan",tot:"Day total (outside food estimated by Gemini): plan",plus:"+ outside",cal:"kcal",noEst:"No estimate for this food yet.",noDays:"No days yet.",loc:"en-GB",wkT:"📊 Weekly summary",wkN:"Week {n}",wkLogged:"{n} of 7 days logged",wkTot:"Week totals",item:"",got:"Eaten",goal:"Target",diff:"Difference",water:"Water",under:"Under",over:"Over",onT:"On target",enough:"Enough",wkNote:"Calories and macros include Gemini's estimate for food outside the plan. Target = daily target × days logged.",wkNoEst:"⚠️ {n} day(s) have outside food not estimated yet, so totals may be low.",wkVs:"Compared with the previous week (daily average)",wkDays:"Day by day",day:"Day",adhS:"Adherence",avgRow:"Average",perDay:"per day",hi:"Highest-calorie day",lo:"Lowest-calorie day",prevW:"Previous",thisW:"This week",chg:"Change",noTgt:"no target",scT:"🏆 Week score",scOf:"out of 100",g1:"Excellent 🔥",g2:"Very good 👏",g3:"Good — needs some tuning",g4:"Weak — needs follow-up",scHow:"How it's scored",cAdh:"Meal adherence",cK:"Calories close to target",cP:"Protein",cCF:"Carbs & fat",cW:"Water",cLog:"Logging every day",scLow:"What pulled the score down most",wkW:"Weight",wkWch:"Weight change this week",mN:"🍽 Nutrition",mW:"🏋️ Workouts",wIntro:"Sessions are saved automatically when the client taps “Save & send to coach” at the end of the live session. Score out of 100.",wNone:"No client has saved a workout session yet.",wLast:"Last session",wN:"sessions",wN30:"sessions in the last 30 days",wAvg:"Avg score (last 4)",wPrev:"previous 4",wScT:"🏆 Score per session",wSessT:"📅 Sessions",wSets:"sets",wVol:"Volume",wCardio:"Cardio ✔",wProgT:"📈 Progress per exercise",wFirst:"First time",wNow:"Latest",wEx:"Exercise",wNoS:"No sessions yet.",wNotYet:"The workout sheet isn't connected yet — this works once it is."}};
 function T(k,v){ var s=LG[LANG][k]; if(s==null) s=LG.ar[k]; if(s==null) s=k; if(v) for(var x in v) s=s.replace("{"+x+"}",v[x]); return s; }
 function applyLang(){
   document.documentElement.lang=LANG; document.documentElement.dir=LANG==="ar"?"rtl":"ltr"; document.title=T("title")+" — "+T("coach");
@@ -105,7 +112,9 @@ function agoTxt(n){ if(n==null) return T("never"); if(n<=0) return T("today"); i
 function fmt(d){ try{return new Date(d+"T00:00:00").toLocaleDateString(T("loc"),{weekday:"short",day:"numeric",month:"short"});}catch(e){return d;} }
 function num(v){ return v===""||v==null?"—":v; }
 function pr(a,b,cls){ return '<bdi dir="ltr"><b'+(cls?' class="'+cls+'"':'')+'>'+num(a)+'</b>'+(b?' / '+b:'')+'</bdi>'; }
-function show(id){ ["login","list","detail"].forEach(function(k){$("#"+k).classList.toggle("hidden",k!==id);}); $("#back").classList.toggle("hidden",id!=="detail"); $("#refresh").classList.toggle("hidden",id==="login"); $("#logout").classList.toggle("hidden",id==="login"); }
+var MODE=localStorage.getItem("amn-coach-mode")==="w"?"w":"n";
+function show(id){ ["login","list","detail"].forEach(function(k){$("#"+k).classList.toggle("hidden",k!==id);}); $("#modes").classList.toggle("hidden",id!=="list");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"),function(b){ b.textContent=T(b.dataset.mode==="w"?"mW":"mN"); b.classList.toggle("on",b.dataset.mode===MODE); }); $("#back").classList.toggle("hidden",id!=="detail"); $("#refresh").classList.toggle("hidden",id==="login"); $("#logout").classList.toggle("hidden",id==="login"); }
 function lost(j){ if(j&&j.err==="auth"){ TOK=""; sessionStorage.removeItem("amn-coach"); show("login"); $("#lerr").textContent=T("expired"); return true; } return false; }
 
 $("#lf").onsubmit=function(e){ e.preventDefault();
@@ -122,6 +131,7 @@ $("#refresh").onclick=function(){ if(!$("#detail").classList.contains("hidden")&
 
 function adhTag(a){ if(a==null) return ""; var c=a>=80?"ok":a>=60?"warn":"bad"; return '<span class="tag '+c+'">'+T("adh")+' '+a+'%</span>'; }
 function loadList(){
+  if(MODE==="w") return loadW();
   show("list"); $("#list").innerHTML='<div class="card muted">'+T("loading")+'</div>';
   call({action:"overview"}).then(function(j){
     if(lost(j)) return; if(!j.ok){ $("#list").innerHTML='<div class="card err">'+T("err")+'</div>'; return; }
@@ -286,7 +296,57 @@ function kChart(V,wg){   // daily calories as bars, the daily target as a dashed
     (LANG==="ar"?'الخط المتقطع = هدف اليوم · أخضر مظبوط · أصفر زيادة · أحمر ناقص':'Dashed line = daily target · green on target · yellow over · red under')+'</div>';
 }
 var CUR=null, WSEL=null, LAST=null;
+/* ---------- workouts ---------- */
+function scTag(s){ if(s==null) return ""; var c=s>=75?"ok":s>=60?"warn":"bad"; return '<span class="tag '+c+'">🏆 '+s+'/100</span>'; }
+function loadW(){
+  show("list"); $("#list").innerHTML='<div class="card muted">'+T("loading")+'</div>';
+  call({action:"woverview"}).then(function(j){
+    if(lost(j)) return; if(!j.ok){ $("#list").innerHTML='<div class="card err">'+T(j.err==="action"||j.err==="nosheet"?"wNotYet":"err")+'</div>'; return; }
+    var L=j.clients||[], h='<div class="muted" style="margin:8px 2px">'+T("wIntro")+'</div>';
+    if(!L.length) h+='<div class="card muted">'+T("wNone")+'</div>';
+    h+='<div class="grid">'+L.map(function(c){ var a=ago(c.last), late=a==null||a>=5, tr=c.avg4!=null&&c.prev4!=null?c.avg4-c.prev4:null;
+      return '<button class="cl" data-w="'+esc(c.code)+'"><div class="top"><b class="n">'+esc(c.name||c.code)+'</b><span class="code">'+esc(c.code)+'</span></div>'+
+        '<span class="tag '+(late?'bad':'ok')+'">'+T("wLast")+': '+agoTxt(a)+'</span> '+scTag(c.lastScore)+
+        '<div class="kv"><span>'+T("wAvg")+'</span><b>'+(c.avg4==null?'—':c.avg4+(tr!=null&&tr!==0?' <small dir="ltr" class="'+(tr<0?'off':'')+'">('+(tr>0?'+':'')+tr+')</small>':''))+'</b>'+
+        '<span>'+T("wN30")+'</span><b>'+c.n30+'</b><span>'+T("wLast")+'</span><b dir="auto">'+esc(c.lastDay||'')+'</b></div></button>'; }).join("")+'</div>';
+    $("#list").innerHTML=h;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-w]"),function(b){b.onclick=function(){openW(b.dataset.w);};});
+  }).catch(function(){ $("#list").innerHTML='<div class="card err">'+T("noReach2")+'</div>'; });
+}
+function exName(k){ return String(k).replace(/^[^|]*\|/,""); }
+function bestOf(a){ var b=null; (a||[]).forEach(function(v){ var k=+v[0]||0, r=+v[1]||0; if(!r) return; if(!b||k>b[0]||(k===b[0]&&r>b[1])) b=[k,r]; }); return b; }
+function bTxt(b){ return b?'<bdi dir="ltr">'+(b[0]?b[0]+' kg':'BW')+' × '+b[1]+'</bdi>':'—'; }
+function openW(code){
+  CUR=code; show("detail"); $("#detail").innerHTML='<div class="card muted">'+T("loading")+'</div>'; window.scrollTo(0,0);
+  call({action:"wclient",code:code}).then(function(j){
+    if(lost(j)) return; if(!j.ok){ $("#detail").innerHTML='<div class="card err">'+T("err")+'</div>'; return; }
+    var S=j.sessions||[], sc=S.filter(function(s){return s.score!=null;});
+    var h='<div class="card"><h2>'+esc(j.name||code)+' <span class="code">'+esc(code)+'</span></h2><div class="stats">'+
+      '<div class="stat"><span class="muted">'+T("wN")+'</span><b>'+S.length+'</b></div>'+
+      '<div class="stat"><span class="muted">'+T("wLast")+'</span><b>'+(S.length?agoTxt(ago(S[S.length-1].d)):'—')+'</b></div>'+
+      '<div class="stat"><span class="muted">'+T("wAvg")+'</span><b>'+(sc.length?Math.round(sc.slice(-4).reduce(function(a,s){return a+s.score;},0)/Math.min(4,sc.length)):'—')+'</b></div>'+
+      '<div class="stat"><span class="muted">'+T("wVol")+'</span><b>'+(S.length?'<bdi>'+S[S.length-1].vol.toLocaleString("en")+'</bdi> '+T("kg"):'—')+'</b></div></div></div>';
+    if(sc.length){ var V=sc.slice(-20), W=600,H=170,P=26,bw=Math.min(40,(W-2*P)/V.length*0.6), X=function(i){return P+(i+0.5)*(W-2*P)/V.length;}, Y=function(v){return H-P-v/100*(H-2*P);};
+      var g='<line x1="'+P+'" x2="'+(W-P)+'" y1="'+(H-P)+'" y2="'+(H-P)+'" stroke="#21392c"/>';
+      V.forEach(function(s,i){ var col=s.score>=75?'#3fcf7f':s.score>=60?'#f2c36b':'#ff6b6b';
+        g+='<rect x="'+(X(i)-bw/2)+'" y="'+Y(s.score)+'" width="'+bw+'" height="'+(H-P-Y(s.score))+'" rx="4" fill="'+col+'"><title>'+fmt(s.d)+' · '+esc(s.day)+': '+s.score+'</title></rect><text x="'+X(i)+'" y="'+(Y(s.score)-5)+'" fill="#eef6f1" font-size="11" text-anchor="middle">'+s.score+'</text>'+
+          '<text x="'+X(i)+'" y="'+(H-P+15)+'" fill="#9db5a8" font-size="10" text-anchor="middle">'+esc(new Date(s.d+"T00:00:00").toLocaleDateString(T("loc"),{day:"numeric",month:"short"}))+'</text>'; });
+      h+='<div class="card"><h2>'+T("wScT")+'</h2><div class="chart" dir="ltr"><svg viewBox="0 0 '+W+' '+H+'">'+g+'</svg></div></div>'; }
+    // progress per exercise: best set the first time vs the latest time
+    var E={}; S.forEach(function(s){ var ex=(s.data&&s.data.ex)||{}; Object.keys(ex).forEach(function(k){ var b=bestOf(ex[k]); if(!b) return; var n=exName(k); (E[n]=E[n]||[]).push({d:s.d,b:b}); }); });
+    var names=Object.keys(E).filter(function(n){return E[n].length>1;});
+    if(names.length) h+='<div class="card"><h2>'+T("wProgT")+'</h2><div class="scroll"><table class="tbl"><tr><th>'+T("wEx")+'</th><th class="n">'+T("wFirst")+'</th><th class="n">'+T("wNow")+'</th><th class="n">'+T("chg")+'</th></tr>'+
+      names.map(function(n){ var a=E[n][0].b, z=E[n][E[n].length-1].b, dk=Math.round((z[0]-a[0])*100)/100, dr=z[1]-a[1], txt='<bdi dir="ltr">'+(dk?(dk>0?'+':'')+dk+' kg':dr?(dr>0?'+':'')+dr+' reps':'=')+'</bdi>', cls=dk>0||(!dk&&dr>0)?'ok':dk<0||(!dk&&dr<0)?'bad':'';
+        return '<tr><td dir="ltr" style="text-align:start">'+esc(n)+'</td><td class="n">'+bTxt(a)+'</td><td class="n"><b>'+bTxt(z)+'</b></td><td class="n"><span class="chip '+cls+'">'+txt+'</span></td></tr>'; }).join("")+'</table></div></div>';
+    h+='<div class="card"><h2>'+T("wSessT")+'</h2>'+(S.length?S.slice().reverse().map(function(s){ var ex=(s.data&&s.data.ex)||{}, cn=(s.data&&s.data.cn)||{};
+      return '<details class="sess"><summary><span class="sd">'+esc(fmt(s.d))+'</span><span class="muted" dir="auto">'+esc(s.day)+'</span>'+scTag(s.score)+'<span class="tag">'+s.done+'/'+(s.planned||'?')+' '+T("wSets")+'</span><span class="tag"><bdi>'+s.vol.toLocaleString("en")+'</bdi> '+T("kg")+'</span>'+(s.cardio?'<span class="tag ok">'+T("wCardio")+'</span>':'')+'</summary>'+
+        '<div class="exl">'+Object.keys(ex).map(function(k){ var a=(ex[k]||[]).filter(function(v){return v&&(v[0]!==""||v[1]!=="");}); if(!a.length) return "";
+          return '<div><span dir="ltr">'+esc(exName(k))+'</span><b>'+a.map(function(v){return (v[0]||'BW')+'×'+(v[1]||'–');}).join("  ·  ")+'</b></div>'+(cn[k]?'<div class="cn" dir="auto">📝 '+esc(cn[k])+'</div>':''); }).join("")+'</div></details>'; }).join(""):'<div class="muted">'+T("wNoS")+'</div>')+'</div>';
+    $("#detail").innerHTML=h;
+  }).catch(function(){ $("#detail").innerHTML='<div class="card err">'+T("noReach2")+'</div>'; });
+}
 function openClient(code){
+  if(MODE==="w") return openW(code);
   CUR=code; show("detail"); window.scrollTo(0,0); $("#detail").innerHTML='<div class="card muted">'+T("loading")+'</div>';
   Promise.all([call({action:"client",code:code}),plan(code)]).then(function(r){ var j=r[0], P=r[1];
     if(lost(j)) return; if(!j.ok){ $("#detail").innerHTML='<div class="card err">'+T("err")+'</div>'; return; }
@@ -324,6 +384,7 @@ function openClient(code){
     wire();
   }).catch(function(){ $("#detail").innerHTML='<div class="card err">'+T("noReach2")+'</div>'; });
 }
+Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"),function(b){ b.onclick=function(){ MODE=b.dataset.mode; localStorage.setItem("amn-coach-mode",MODE); loadList(); }; });
 applyLang();
 $("#lang").onclick=function(){ LANG=LANG==="ar"?"en":"ar"; localStorage.setItem("amn-coach-lang",LANG); applyLang();
   if(!$("#detail").classList.contains("hidden")&&CUR) openClient(CUR); else if(!$("#list").classList.contains("hidden")) loadList(); };
