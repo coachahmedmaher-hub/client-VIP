@@ -3,7 +3,10 @@
   const t = (k, v) => window.I18N.t(k, v), mu = m => window.I18N.mus(m);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const num = v => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isNaN(n) ? null : n; };
-  const yt = e => e.video || ("https://www.youtube.com/results?search_query=" + encodeURIComponent(e.name + " exercise proper form"));
+  const vidOf = e => e.video || (window.VIDEOS || {})[String(e.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")] || "";
+  const yt = e => vidOf(e) || ("https://www.youtube.com/results?search_query=" + encodeURIComponent(e.name + " exercise proper form"));
+  const ytId = u => { const m = String(u || "").match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/); return m ? m[1] : ""; };
+  const ytPic = (e, q) => { const id = ytId(vidOf(e)); return id ? `https://i.ytimg.com/vi/${id}/${q || "hqdefault"}.jpg` : ""; };
   const restSec = r => { const m = String(r || "").match(/(\d+(?:\.\d+)?)\s*(min|m\b)?/i); if (!m) return 60; return m[2] ? Math.round(+m[1] * 60) : +m[1]; };
   const slug = n => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const photosOf = e => (e.photo ? [].concat(e.photo) : ((window.PHOTOS || {})[slug(e.name)] || [])).map(f => /^https?:|\//.test(f) ? f : "images/" + f);
@@ -223,7 +226,7 @@
     if (!box) { box = document.createElement("div"); box.id = "live"; document.body.appendChild(box); }
     box.hidden = false; document.body.classList.add("inlive");
 
-    const thumb = (e, big) => { const ph = photosOf(e); return ph.length ? `<img src="${esc(ph[0])}" alt="" loading="lazy" draggable="false">` : `<div class="lvfig">${Anatomy.pair(e.muscles, gender, big ? "" : "sm")}</div>`; };
+    const thumb = (e, big) => { const ph = photosOf(e), yp = ytPic(e, "mqdefault"); return ph.length ? `<img src="${esc(ph[0])}" alt="" loading="lazy" draggable="false">` : yp ? `<img src="${esc(yp)}" alt="" loading="lazy" draggable="false">` : `<div class="lvfig">${Anatomy.pair(e.muscles, gender, big ? "" : "sm")}</div>`; };
     const listHtml = () => { let h = "", sec = "";
       steps.forEach((x, i) => {
         if (x.sec !== sec) { if (sec) h += `</div>`; sec = x.sec; h += `<div class="lvsec"><h4 class="${x.sec}">${t(x.sec)}</h4>`; }
@@ -270,8 +273,8 @@
         <div class="badges lvbadges"><span class="bd"><b>${nSets(e)}</b>${t("sets")}</span><span class="bd"><b dir="ltr">${esc(e.reps)}</b>${t("reps")}${e.perSide ? ` · ${t("perSide")}` : ""}</span><span class="bd"><b dir="ltr">${esc(e.rest || "60 sec")}</b>${t("rest")}</span></div>
         <div class="lvgrid"><div class="lvcfg"><h3>${t("lvCfg")}</h3>${rows}
           <div class="lvaddrm"><button type="button" class="lvpill" id="lvadd">+ ${t("lvAdd")}</button><button type="button" class="lvpill" id="lvrm"${nSets(e) <= 1 ? " disabled" : ""}>🗑 ${t("lvRm")}</button></div></div>
-          <div class="lvmedia">${ph.length ? `<img src="${esc(ph[0])}" alt="" draggable="false">` : `<div class="lvfigbig">${Anatomy.pair(e.muscles, gender, "")}</div>`}
-            ${ph.length ? `<button type="button" class="lvzoom" id="lvzoom">${ico.zoom} ${t("lvZoom")}</button>` : `<div class="chips">${(e.muscles || []).map(m => `<span class="mchip">${esc(mu(m))}</span>`).join("")}</div>`}</div></div>
+          <div class="lvmedia">${ph.length ? `<img src="${esc(ph[0])}" alt="" draggable="false">` : ytPic(e) ? `<button type="button" class="lvyt" id="lvplay" data-id="${esc(ytId(vidOf(e)))}" aria-label="${t("video")}"><img src="${esc(ytPic(e))}" alt="" draggable="false"><span class="lvplay"><svg viewBox="0 0 68 48" width="68" height="48"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3Z" fill="#f00"/><path d="M45 24 27 14v20z" fill="#fff"/></svg></span></button>` : `<div class="lvfigbig">${Anatomy.pair(e.muscles, gender, "")}</div>`}
+            ${ph.length ? `<button type="button" class="lvzoom" id="lvzoom">${ico.zoom} ${t("lvZoom")}</button>` : ""}<div class="chips">${(e.muscles || []).map(m => `<span class="mchip">${esc(mu(m))}</span>`).join("")}</div></div></div>
         <div class="lvnotes${notesOpen ? " open" : ""}"><button type="button" class="lvnh" id="lvnt"><b>${t("lvNotes")}</b>${(e.note || draft.cn[e.key]) ? '<i class="lvndot"></i>' : ""}${ico.chev}</button>
           <div class="lvnb"><span class="lvlbl">${t("lvCoachN")}</span><p class="lvcue" dir="ltr">${esc(e.note || "—")}</p>
             <span class="lvlbl">${t("lvClientN")}</span><textarea id="lvcn" rows="3" placeholder="${t("lvClientPh")}" dir="auto">${esc(draft.cn[e.key] || "")}</textarea></div></div>`;
@@ -360,6 +363,7 @@
       $("#lvnt").onclick = () => { notesOpen = !notesOpen; $(".lvnotes").classList.toggle("open", notesOpen); };
       $("#lvcn").oninput = ev => { draft.cn[e.key] = ev.target.value; saveDraft(); };
       const z = $("#lvzoom"); if (z) z.onclick = () => lightbox(photosOf(e), e.name);
+      const pl = $("#lvplay"); if (pl) pl.onclick = () => { pl.outerHTML = `<div class="lvframe"><iframe src="https://www.youtube-nocookie.com/embed/${pl.dataset.id}?autoplay=1&playsinline=1&rel=0" title="${esc(e.name)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`; };
     }
     function close() { box.hidden = true; box.innerHTML = ""; box.classList.remove("lvopen"); document.body.classList.remove("inlive");
       try { sessionStorage.removeItem("amw-live"); } catch (e) {} C.redraw(); }

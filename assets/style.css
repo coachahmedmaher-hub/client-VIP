@@ -361,3 +361,7 @@ body.inlive #restpill{bottom:calc(84px + env(safe-area-inset-bottom))}
 .lvcmp div{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13.5px}
 .lvcmp div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .lvcmp div b{flex:none;max-width:58%;text-align:end}.lvcmp .up b{color:var(--good)}.lvcmp .dn b{color:var(--bad)}.lvcmp .eq b{color:var(--muted)}
+.lvyt{position:relative;width:100%;border:0;padding:0;background:#000;border-radius:12px;overflow:hidden;cursor:pointer;display:block;aspect-ratio:16/9}
+.lvyt img{width:100%;height:100%;object-fit:cover;max-height:none;border-radius:0;background:#000;display:block}
+.lvplay{position:absolute;inset:0;display:grid;place-items:center;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.lvframe{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.lvframe iframe{width:100%;height:100%;border:0;display:block}
