@@ -104,24 +104,11 @@
         ${tabs || ""}
         <div class="prog" id="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt"></span></div>
         <button type="button" class="livebtn" id="wlive"><span class="lvdot"></span>${t("lvStart")}<small>${t("lvStartSub")}</small></button>
-        <article class="warm"><span class="wic" aria-hidden="true">🔥</span><div><h3>${t("warmup")}</h3><p dir="${W.warmup ? "ltr" : "auto"}">${esc(W.warmup || t("warmupDef"))}</p></div></article>
-        <div class="exlist">${list.map(card).join("")}</div>
-        ${W.cardio ? `<article class="cardio${draft.cardio ? " done" : ""}" id="cardio">
-          <div class="cdhead"><div><span class="exkind">${t("cardio")}</span><h3 dir="ltr">${esc(W.cardio.machine || "Treadmill")}</h3></div>
-            <button type="button" class="tick big" id="cdtick" aria-pressed="${!!draft.cardio}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></button></div>
-          <div class="cdstats">
-            <div><b>${esc(W.cardio.minutes)}</b><span>${t("min")}</span><em>${t("time")}</em></div>
-            ${W.cardio.speed != null && W.cardio.speed !== "" ? `<div><b>${esc(W.cardio.speed)}</b><span>${t("kmh")}</span><em>${t("speed")}</em></div>` : ""}
-            ${W.cardio.incline != null && W.cardio.incline !== "" ? `<div><b>${esc(W.cardio.incline)}</b><span>%</span><em>${t("incline")}</em></div>` : ""}
-          </div>
-          <svg class="tread" viewBox="0 0 220 70" aria-hidden="true"><path d="M10 58 L190 40" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M178 40 L196 6" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M188 8 h22" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="20" cy="60" r="6" fill="currentColor"/><circle cx="180" cy="44" r="6" fill="currentColor"/></svg>
-        </article>` : ""}
-        ${W.notes && W.notes.length ? `<article class="cnotes" dir="ltr"><h3>${t("notes")}</h3><ul>${W.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></article>` : ""}
-        <div class="savebar"><button type="button" class="savebtn" id="wsave">${t("save")}</button><p class="smsg" id="smsg" role="status" aria-live="polite">${tail ? t("savedOn", { d: esc(tail.d) }) : ""}</p>
+        <div class="savebar lvsaved"${tail ? "" : " hidden"}><p class="smsg" id="smsg" role="status" aria-live="polite">${tail ? t("savedOn", { d: esc(tail.d) }) + (tail.score != null ? ` · 🏆 ${tail.score}/100` : "") : ""}</p>
           ${window.SITE && window.SITE.whatsapp ? `<button type="button" class="wabtn" id="wsend" ${tail && tail.d === td ? "" : "hidden"}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 0 0 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.6-.3Z"/></svg>${t("sendCoach")}</button>` : ""}</div>
         <p class="devnote">${t("device")}</p>
         <article class="hist"><h3>${t("history")}</h3>${hist.length ? `<ul>${hist.map(s => { const v = Object.values(s.ex).flat().reduce((a, x) => a + (num(x && x[0]) || 0) * (num(x && x[1]) || 0), 0);
-          return `<li><span>${esc(s.d)}</span><b dir="ltr">${Math.round(v).toLocaleString("en-US")} kg</b></li>`; }).join("")}</ul>` : `<p>${t("noHistory")}</p>`}</article>
+          return `<li><span>${esc(s.d)}</span><b dir="ltr">${s.score != null ? "🏆 " + s.score + "/100 · " : ""}${Math.round(v).toLocaleString("en-US")} kg</b></li>`; }).join("")}</ul>` : `<p>${t("noHistory")}</p>`}</article>
       </div>`;
 
     const saveDraft = () => { log.draft = draft; store.put(id, log); };
@@ -151,24 +138,24 @@
     const cdt = root.querySelector("#cdtick");
     if (cdt) cdt.addEventListener("click", () => { draft.cardio = !draft.cardio; cdt.setAttribute("aria-pressed", String(draft.cardio)); root.querySelector("#cardio").classList.toggle("done", draft.cardio); saveDraft(); progress(); });
     root.querySelector("#wback").addEventListener("click", onBack);
-    const doSave = () => {
+    const doSave = score => {
       const ex = {}; list.forEach(e => { const a = (draft.ex[e.key] || []).slice(0, nSets(e)).filter(Boolean); if (a.some(x => x[0] !== "" || x[1] !== "")) ex[e.key] = (draft.ex[e.key] || []).slice(0, nSets(e)).map(x => x ? [x[0], x[1]] : ["", ""]); });
       if (!Object.keys(ex).length) return false;
       const cn = {}; for (const k in draft.cn) if (String(draft.cn[k] || "").trim()) cn[k] = String(draft.cn[k]).trim();
-      const sess = { d: td, ex, cardio: !!draft.cardio, cn, n: draft.n }, tl = log.sessions[log.sessions.length - 1];
+      const sess = { d: td, ex, cardio: !!draft.cardio, cn, n: draft.n, score: score != null ? score : null }, tl = log.sessions[log.sessions.length - 1];
       if (tl && tl.d === td) log.sessions[log.sessions.length - 1] = sess; else log.sessions.push(sess);
       log.draft = draft; const ok = store.put(id, log);
       root.querySelectorAll(".ex").forEach(cardEl => { const k = cardEl.dataset.key, now = ex[k], before = last && last.ex[k], c = cardEl.querySelector(".cmp");
         if (!now || !before) { c.textContent = ""; return; } const a = bestSet(now), b = bestSet(before);
         c.className = "cmp " + (a.sc > b.sc ? "up" : a.sc < b.sc ? "down" : "eq"); c.textContent = a.sc > b.sc ? t("better") : a.sc < b.sc ? t("lower") : t("same"); });
-      const m = root.querySelector("#smsg"); m.textContent = ok ? t("saved") : "⚠"; m.classList.add("ok");
+      const m = root.querySelector("#smsg"); if (m) { m.textContent = ok ? t("saved") : "⚠"; m.classList.add("ok"); }
       sendCoach(sess);
       document.body.classList.add("party"); setTimeout(() => document.body.classList.remove("party"), 1600);
       return true;
     };
-    root.querySelector("#wsave").addEventListener("click", doSave);
+
     function waText(sess) {
-      const L = [`🏋️ ${W.client} — ${W.title || "Workout"}`, `📅 ${sess.d}`, ""];
+      const L = [`🏋️ ${W.client} — ${W.title || "Workout"}`, `📅 ${sess.d}`, ...(sess.score != null ? [`🏆 Session score: ${sess.score}/100`] : []), ""];
       list.forEach(e => { const now = sess.ex[e.key]; if (!now) return;
         const sets = now.filter(x => x && (x[0] !== "" || x[1] !== "")).map(x => `${x[0] || "BW"}×${x[1] || "–"}`).join(", ");
         const before = last && last.ex[e.key]; let mark = "";
@@ -255,8 +242,14 @@
     const paneHtml = () => {
       if (finished) { const tot = exSteps.reduce((a, x) => a + nSets(x.e), 0), dn = exSteps.reduce((a, x) => a + doneN(x.e), 0);
         const vol = exSteps.reduce((a, x) => a + setsOf(x.e).slice(0, nSets(x.e)).reduce((b, v) => b + (v && v[2] ? (num(v[0]) || 0) * (num(v[1]) || 0) : 0), 0), 0);
-        return `<div class="lvfin"><div class="lvbig">🏁</div><h2>${t("lvFinT")}</h2><p>${t("lvFinSub", { d: dn, t: tot })}</p>
+        const S = score(), g = S.sc >= 90 ? ["lvSc1", "var(--good)"] : S.sc >= 75 ? ["lvSc2", "var(--good)"] : S.sc >= 60 ? ["lvSc3", "var(--accent)"] : ["lvSc4", "var(--bad)"];
+        const up = S.rows.filter(r => r.dir > 0).length, eq = S.rows.filter(r => r.dir === 0).length, dw = S.rows.filter(r => r.dir < 0).length;
+        return `<div class="lvfin"><div class="lvbig">🏁</div><h2>${t("lvFinT")}</h2>
+          <div class="lvring" style="--p:${S.sc};--c:${g[1]}"><b>${S.sc}</b><small>/100</small></div><div class="lvgrade" style="color:${g[1]}">${t(g[0])}</div>
+          <p>${t("lvFinSub", { d: dn, t: tot })}${S.rows.length ? " · " + t("lvImp", { u: up, s: eq, d: dw }) : ""}</p>
           <div class="lvstats"><div><b>${dn}/${tot}</b><span>${t("sets")}</span></div><div><b dir="ltr">${Math.round(vol).toLocaleString("en-US")}</b><span>${t("kg")} · ${t("lvVol")}</span></div></div>
+          <div class="lvparts">${S.parts.map(p => `<div><span>${t(p.k)}</span><i><b style="width:${p.v * 100}%"></b></i><em dir="ltr">${Math.round(p.v * p.w)}/${p.w}</em></div>`).join("")}</div>
+          ${S.rows.length ? `<div class="lvcmp">${S.rows.map(r => `<div class="${r.dir > 0 ? "up" : r.dir < 0 ? "dn" : "eq"}"><span dir="ltr">${esc(r.name)}</span><b>${r.txt}</b></div>`).join("")}</div>` : ""}
           <button type="button" class="savebtn" id="lvsave">${t("lvSave")}</button><button type="button" class="ghost" id="lvbackto">${t("lvBackTo")}</button></div>`; }
       const x = steps[cur], ex = exSteps.indexOf(x);
       const head = `<div class="lvtop"><span class="lveyebrow">${x.kind === "ex" ? t("lvExOf", { n: ex + 1, t: exSteps.length }) + " · " + t("lvSetOf", { n: set + 1, t: nSets(x.e) }) : t(x.sec)}</span>
@@ -283,6 +276,32 @@
           <div class="lvnb"><span class="lvlbl">${t("lvCoachN")}</span><p class="lvcue" dir="ltr">${esc(e.note || "—")}</p>
             <span class="lvlbl">${t("lvClientN")}</span><textarea id="lvcn" rows="3" placeholder="${t("lvClientPh")}" dir="auto">${esc(draft.cn[e.key] || "")}</textarea></div></div>`;
     };
+    /* session score out of 100: finished sets 40 · progress against last time (or the plan) 40 · reaching the target reps 20 */
+    function score() {
+      const doneSets = e => setsOf(e).slice(0, nSets(e)).filter(v => v && v[2]);
+      const load = v => ((num(v[0]) || 0) || 1) * (num(v[1]) || 0);      // body weight counts as 1 × reps
+      const extra = steps.filter(x => x.kind !== "ex"), planned = exSteps.reduce((a, x) => a + nSets(x.e), 0) + extra.length;
+      const got = exSteps.reduce((a, x) => a + doneSets(x.e).length, 0) + extra.filter(stepDone).length;
+      const rows = [], prog = [], qual = [];
+      exSteps.forEach(x => { const e = x.e, now = doneSets(e); if (!now.length) return;
+        const lo0 = num(lo(e.reps)); if (lo0) now.forEach(v => qual.push(Math.min(1, (num(v[1]) || 0) / lo0)));
+        const base = (lastOf(e) || []).filter(v => v && (v[0] !== "" || v[1] !== ""));
+        const ref = base.length ? base : (e.plan || []).slice(0, now.length).map(p => [p[0], p[1]]);
+        if (!ref.length) { rows.push({ name: e.name, dir: 0, txt: t("lvNew"), isNew: 1 }); return; }
+        const bn = bestSet(now.map(v => [v[0], v[1]])), bb = bestSet(ref), vn = now.reduce((a, v) => a + load(v), 0), vb = ref.reduce((a, v) => a + load(v), 0);
+        const r = ((bb.sc ? bn.sc / bb.sc : 1) + (vb ? vn / vb : 1)) / 2; prog.push(Math.max(0, Math.min(1, 0.85 + (r - 1) * 3)));
+        // what changed, in words: heaviest weight first, then reps at that weight, then total volume
+        const top = a => Math.max(...a.map(v => num(v[0]) || 0)), repsAt = (a, k) => Math.max(...a.filter(v => (num(v[0]) || 0) === k).map(v => num(v[1]) || 0));
+        const kn = top(now), kb = top(ref), dk = Math.round((kn - kb) * 100) / 100, dr = dk ? 0 : repsAt(now, kn) - repsAt(ref, kb), dv = vb ? Math.round((vn / vb - 1) * 100) : 0;
+        const dir = dk ? Math.sign(dk) : dr ? Math.sign(dr) : Math.abs(dv) >= 1 ? Math.sign(dv) : 0;
+        const txt = dk ? `${dk > 0 ? "▲ +" : "▼ "}<bdi>${dk}</bdi> ${t("kg")}` : dr ? `${dr > 0 ? "▲ +" : "▼ "}<bdi>${dr}</bdi> ${t("reps")}` : dir ? `${dir > 0 ? "▲ +" : "▼ "}<bdi>${dv}%</bdi> ${t("lvVol")}` : `= ${t("lvSame")}`;
+        rows.push({ name: e.name, dir, txt: (base.length ? "" : "🎯 ") + txt }); });
+      const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+      const P = [{ k: "lvPc", w: 40, v: planned ? got / planned : 0 }, { k: "lvPp", w: 40, v: avg(prog) }, { k: "lvPq", w: 20, v: avg(qual) }].filter(p => p.v != null);
+      const tw = P.reduce((a, p) => a + p.w, 0), sc = Math.round(P.reduce((a, p) => a + p.w * p.v, 0) / tw * 100);
+      P.forEach(p => { p.w = Math.round(p.w * 100 / tw); });
+      return { sc, parts: P, rows };
+    }
     const barHtml = () => { if (finished) return "";
       const x = steps[cur], dn = x.kind === "ex" ? !!(valsOf(x.e, set)[2]) : stepDone(x);
       return `<button type="button" class="lvb" id="lvprev"${cur === 0 && set === 0 ? " disabled" : ""} aria-label="${t("lvPrev")}">${ico.back}</button>
@@ -312,7 +331,7 @@
       $("#lvmenu").onclick = () => box.classList.toggle("lvopen");
       $("#lvshade").onclick = () => box.classList.remove("lvopen");
       box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { box.classList.remove("lvopen"); go(+b.dataset.go); });
-      if (finished) { $("#lvsave").onclick = () => { const ok = C.doSave(); if (ok !== false) close(); };
+      if (finished) { $("#lvsave").onclick = () => { const ok = C.doSave(score().sc); if (ok !== false) close(); };
         $("#lvbackto").onclick = () => go(steps.length - 1); return; }
       const x = steps[cur];
       $("#lvprev").onclick = () => { if (x.kind === "ex" && set > 0) { set--; draw(); } else if (cur > 0) { const p = steps[cur - 1]; go(cur - 1, p.kind === "ex" ? nSets(p.e) - 1 : 0); } };
