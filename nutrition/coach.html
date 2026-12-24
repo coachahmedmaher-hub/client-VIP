@@ -79,7 +79,7 @@ details.how{margin-top:8px}details.how summary{cursor:pointer;color:var(--sub);f
   <div id="detail" class="hidden"></div>
 </div>
 <script src="data/api.js?v=21"></script>
-<script src="data/clients.enc.js?v=25"></script>
+<script src="data/clients.enc.js?v=26"></script>
 <script>
 (function(){
 var API=String(window.AM_NUT_API||"").trim(), TOK=sessionStorage.getItem("amn-coach")||"", DATA=null;
@@ -136,6 +136,12 @@ function loadList(){
   call({action:"overview"}).then(function(j){
     if(lost(j)) return; if(!j.ok){ $("#list").innerHTML='<div class="card err">'+T("err")+'</div>'; return; }
     DATA=j.clients;
+    var need=DATA.filter(function(c){return !c.tk;});   // days saved before the plan had targets → use the plan's targets
+    if(need.length&&!j._filled){ j._filled=1; Promise.all(need.map(function(c){return plan(c.code).then(function(p){ var t=p&&p.targets; if(t){ c.tk=t.k; c.tp=t.p; } });})).then(function(){ draw(j); }); }
+    draw(j);
+  }).catch(function(){ $("#list").innerHTML='<div class="card err">'+T("noReach2")+'</div>'; });
+}
+function draw(j){ var DATA=j.clients;
     var L=DATA.slice().sort(function(a,b){ return (ago(b.lastDay)||0)-(ago(a.lastDay)||0); });
     var h='<div class="muted" style="margin:8px 2px">'+T("intro")+'</div>';
     if(!L.length) h+='<div class="card muted">'+T("none")+'</div>';
@@ -148,7 +154,6 @@ function loadList(){
     }).join("")+'</div>';
     $("#list").innerHTML=h;
     Array.prototype.forEach.call(document.querySelectorAll("[data-c]"),function(b){b.onclick=function(){openClient(b.dataset.c);};});
-  }).catch(function(){ $("#list").innerHTML='<div class="card err">'+T("noReach2")+'</div>'; });
 }
 
 function wChart(w){
@@ -178,6 +183,7 @@ function plan(code){   // the client's own plan (water goal) — opened with the
       .then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
   }).catch(function(){ return null; }).then(function(p){ PLANS[code]=p; return p; });
 }
+function fillT(D,p){ var t=p&&p.targets; if(!t) return; D.forEach(function(d){ if(!d.tk){ d.tk=t.k; d.tp=t.p; d.tc=t.c; d.tf=t.f; } }); }
 function waterGoal(p){   // litres per day: {lo, hi}
   if(!p) return null;
   if(p.water){ var m=String(p.water.l||"").match(/[\d.]+/g); if(m&&m.length) return {lo:+m[0],hi:+m[m.length-1]};
@@ -350,6 +356,7 @@ function openClient(code){
   CUR=code; show("detail"); window.scrollTo(0,0); $("#detail").innerHTML='<div class="card muted">'+T("loading")+'</div>';
   Promise.all([call({action:"client",code:code}),plan(code)]).then(function(r){ var j=r[0], P=r[1];
     if(lost(j)) return; if(!j.ok){ $("#detail").innerHTML='<div class="card err">'+T("err")+'</div>'; return; }
+    fillT(j.days,P);
     var c=(DATA||[]).filter(function(x){return x.code===code;})[0]||{name:code}, D=j.days, last7=D.slice(-7);
     var av=function(f){ return last7.length?Math.round(last7.reduce(function(s,d){return s+(+d[f]||0);},0)/last7.length):"—"; };
     var wd=j.w.length>1?Math.round((j.w[j.w.length-1].kg-j.w[0].kg)*10)/10:null;
